@@ -9,11 +9,9 @@ Game simulasi tendangan bebas sepak bola 2D (`x–y`) dengan gravitasi, hambatan
 
 | Anggota | NIM | Modul & Peran | Branch Disarankan |
 | :--- | :---: | :--- | :--- |
-| Cipta Haidar | 241524005 | **Modul 7 & 3** — Physics Core (`solvers/modul7_pdb.py`, `solvers/modul3_nirlanjar.py`) | `feat/physics-core` |
-| Dimas Artha Harfianto | 241524009 | **Modul 6 & 8** — Telemetry, Preview & Keeper AI (`solvers/modul6_turunan.py`, `solvers/modul8_regresi.py`) | `feat/keeper-telemetry` |
+| Dimas Artha Harfianto | 241524009 | **Modul 3 & 7** — Physics Core (`solvers/modul3_nirlanjar.py`, `solvers/modul7_pdb.py`) | `feat/physics-core` |
+| Cipta Haidar | 241524005 | **Modul 6 & 8** — Telemetry, Preview & Keeper AI (`solvers/modul6_turunan.py`, `solvers/modul8_regresi.py`) | `feat/keeper-telemetry` |
 | Muhammad Arrafi Reva Razqana Arassy | 241524017 | **Modul 9 & 10** — Pre-Kick Analytics & AI Coach (`solvers/modul9_montecarlo.py`, `solvers/modul10_optimasi.py`) | `feat/xg-coach` |
-
-*(Sesuaikan urutan nama/modul jika ada kesepakatan baru di kelompok.)*
 
 ## Enam Modul Numerik yang Digunakan
 
