@@ -1,13 +1,22 @@
-"""Uji unit Modul 3 — Persamaan Nirlanjar (aktifkan setelah solver selesai)."""
+"""Uji unit Modul 3 — Persamaan Nirlanjar."""
 
-import pytest
+import math
 
-from solvers import modul3_nirlanjar
+import config
+from solvers import modul3_nirlanjar, modul7_pdb
 
 
-@pytest.mark.skip(reason="TODO: implementasi Modul 3 oleh Anggota 1.")
 def test_bisection_and_secant_goal_crossing() -> None:
-    # Bracket proposal: [0.90, 0.95] s -> tau* ~ 0.031688 s
-    # Bisection berhenti pada (b - a)/2 < 1e-6 (iterasi 16, |f| ~ 1.29e-5 m)
-    # Secant berhenti pada |f| < 1e-4 DAN |dtau| < 1e-6 (iterasi 3, |f| ~ 5.17e-11 m)
-    assert modul3_nirlanjar is not None
+    kick = modul7_pdb.simulate_kick(26.0, 20.0, 15.0, method="rk4", dt=0.05, root_method="bisection")
+    assert kick.crossing is not None
+    assert kick.crossing.converged
+    assert kick.crossing.residual < config.M3_TOL_POS
+
+    kick_sec = modul7_pdb.simulate_kick(26.0, 20.0, 15.0, method="rk4", dt=0.05, root_method="secant")
+    assert kick_sec.crossing is not None
+    assert kick_sec.crossing.converged
+    assert kick_sec.crossing.residual < config.M3_TOL_POS
+    assert kick_sec.crossing.iterations < kick.crossing.iterations
+
+    # Pastikan hasil waktu tumbukan kedua metode konsisten
+    assert math.isclose(kick.goal_time or 0.0, kick_sec.goal_time or 0.0, abs_tol=1e-5)
