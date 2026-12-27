@@ -2,24 +2,35 @@
 
 from __future__ import annotations
 
-import sys
-
-import config
+import argparse
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description="Curve Strike — Free-Kick Physics 2D")
+    parser.add_argument(
+        "--screenshot",
+        metavar="PATH",
+        help="Render satu frame UI ke file PNG tanpa membuka jendela.",
+    )
+    parser.add_argument(
+        "--screen",
+        choices=("menu", "guide", "play"),
+        default=None,
+        help="Layar awal (default: 'menu' saat interaktif, 'play' saat --screenshot).",
+    )
+    args = parser.parse_args()
+
     try:
-        import pygame
-    except ImportError:
+        from engine.app import run
+    except ImportError as exc:
         print(
-            "Pygame belum terpasang. Jalankan:\n"
+            f"Dependensi belum lengkap ({exc}). Jalankan:\n"
             "  python -m pip install -r requirements.txt"
         )
         return 1
 
-    print(f"{config.WINDOW_TITLE} (Python {sys.version.split()[0]}, Pygame {pygame.__version__})")
-    print("Scaffold siap! Implementasikan modul di solvers/ lalu bangun loop game di engine/.")
-    return 0
+    initial = args.screen if args.screen else ("play" if args.screenshot else "menu")
+    return run(screenshot_path=args.screenshot, initial_screen=initial)
 
 
 if __name__ == "__main__":
