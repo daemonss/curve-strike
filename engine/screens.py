@@ -128,8 +128,8 @@ class MenuScreen:
     def __init__(self, fonts: theme.FontPack) -> None:
         self.fonts = fonts
         self.bg = _build_full_stadium_bg()
-        self.title_xl = pygame.font.SysFont("helveticaneue,avenirnext,segoeui,dejavusans,arial", 46, bold=True)
-        self.subtitle_lg = pygame.font.SysFont("helveticaneue,avenirnext,segoeui,dejavusans,arial", 19, bold=False)
+        self.title_xl = theme.load_font(46, bold=True, heavy=True)
+        self.subtitle_lg = theme.load_font(19, bold=False)
 
         self.selected_idx = 0
         self.preset_idx = 0
@@ -210,7 +210,7 @@ class MenuScreen:
 
         # ── Kolom kiri: Hero branding + 6 modul aktif ────────────────────────
         lx = 68
-        pill = pygame.Rect(lx, 118, 386, 28)
+        pill = pygame.Rect(lx, 116, 424, 28)
         pygame.draw.rect(screen, (12, 34, 48), pill, border_radius=14)
         pygame.draw.rect(screen, (24, 118, 138), pill, width=1, border_radius=14)
         pygame.draw.circle(screen, theme.ACCENT_RK4, (pill.left + 15, pill.centery), 4)
@@ -223,7 +223,7 @@ class MenuScreen:
         screen.blit(self.subtitle_lg.render("Free-Kick Physics 2D  —  Numerical Simulation Game", True, theme.ACCENT_RK4), (lx + 22, 216))
 
         desc_lines = [
-            "Atur daya tendang (v₀), sudut elevasi (θ), dan putaran bola (spin s)",
+            "Atur daya tendang (v0), sudut elevasi (θ), dan putaran bola (spin s)",
             "untuk melengkungkan bola melewati pagar betis dan menaklukkan kiper AI.",
         ]
         for i, dl in enumerate(desc_lines):
@@ -390,7 +390,7 @@ class GuideScreen:
         r1 = col_card(0, theme.ACCENT_GOAL, "1. ALUR & PENILAIAN SKOR")
         p1_items = [
             ("Geometri Lapangan", "Titik tendang 0 m, pagar betis 9,15 m (tinggi 1,95 m), kiper 19,2 m, garis gawang 20,0 m (mistar 2,44 m)."),
-            ("Parameter Tendangan", "Atur daya awal v₀ (16–32 m/s), sudut θ (10–38°), dan spin s (−30 Backspin s.d. +30 Topspin rad/s)."),
+            ("Parameter Tendangan", "Atur daya awal v0 (16–32 m/s), sudut θ (10–38°), dan spin s (−30 Backspin s.d. +30 Topspin rad/s)."),
             ("Skor Mode Normal (5x)", "Gol = +100 poin, Bonus Top Bins (1,70–2,33 m) = +50 poin, Bonus Akurasi = hingga +30 poin."),
             ("Syarat Tepisan Kiper", "Kiper menepis jika jarak bola ke prediksi ŷ ≤ 0,36 m dan laju datang bola ≤ 67,5 km/jam."),
             ("Mode Eksperimen", "Kuota tidak terbatas — cocok untuk mengambil data perbandingan A vs B dan tangkapan layar laporan."),
@@ -422,13 +422,13 @@ class GuideScreen:
         r3 = col_card(2, theme.ACCENT_AMBER, "3. KONTROL & PINTASAN")
         keys = [
             ("Spasi / Enter", "Tendang bola (pakai solver aktif)"),
-            ("Panah Kiri/Kanan", "Ubah daya tendang v₀ (±0,5 m/s)"),
+            ("Panah Kiri/Kanan", "Ubah daya tendang v0 (±0,5 m/s)"),
             ("Panah Atas/Bawah", "Ubah sudut elevasi θ (±0,5°)"),
             ("Q / E", "Ubah putaran spin s (±1 rad/s)"),
             ("X", "Hitung ulang xG% (Monte Carlo)"),
-            ("C", "Jalankan saran AI Coach (M10)"),
-            ("A", "Salin saran AI Coach ke slider"),
+            ("C / A", "Jalankan AI Coach / Salin saran"),
             ("G", "Tampil / sembunyikan ghost Euler/RK4"),
+            ("V", "Nyalakan / matikan efek suara (SFX)"),
             ("S", "Ganti benih acak (Seed 1 / 7 / 42)"),
             ("M", "Ganti Mode Normal (5x) / Bebas"),
             ("L", "Simpan log metrik ke JSON"),
@@ -437,7 +437,7 @@ class GuideScreen:
         ]
         y = r3.top + 44
         for k_lbl, k_desc in keys:
-            kr = pygame.Rect(r3.left + 14, y, 114, 22)
+            kr = pygame.Rect(r3.left + 14, y, 122, 23)
             pygame.draw.rect(screen, (11, 20, 36), kr, border_radius=5)
             pygame.draw.rect(screen, theme.PANEL_BORDER, kr, width=1, border_radius=5)
             ks = self.fonts.mono_sm.render(k_lbl, True, theme.ACCENT_AMBER)
@@ -468,9 +468,9 @@ class GuideScreen:
                 line = cand
             else:
                 surf.blit(self.fonts.micro.render(line, True, color), (x, y))
-                y += 15
+                y += 16
                 line = word
         if line:
             surf.blit(self.fonts.micro.render(line, True, color), (x, y))
-            y += 15
+            y += 16
         return y

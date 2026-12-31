@@ -1,0 +1,7 @@
+Open-source font assets bundled with Curve Strike:
+
+1. Roboto (Roboto-Regular.ttf, Roboto-Medium.ttf)
+   License: Apache License 2.0 (Google)
+
+2. DejaVu Sans Mono (DejaVuSansMono.ttf, DejaVuSansMono-Bold.ttf)
+   License: Bitstream Vera / Arev / DejaVu Fonts License (permissive open-source)
