@@ -1,4 +1,4 @@
-"""Loop interaktif Pygame untuk prototipe UI Curve Strike (semua tombol & fisika aktif)."""
+"""Loop interaktif Pygame untuk Curve Strike (terintegrasi penuh dengan 6 solver numerik)."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import pygame
 
 import config
 from engine import theme
-from engine.preview_data import (
+from engine.simulation import (
     CoachSuggestion,
     KEEPER_MAX_SAVE_KMH,
     KEEPER_REACH_M,
@@ -252,7 +252,7 @@ def run(*, screenshot_path: str | None = None, initial_screen: str = "menu") -> 
         nonlocal mc
         n_val = int(toggles[4].active)
         mc = compute_mc_xg(sliders[0].value, sliders[1].value, sliders[2].value, n_samples=n_val, seed=SEEDS[seed_idx])
-        set_toast(f"xG: {mc.xg * 100:.1f}% ± {mc.se * 100:.1f}% ({n_val}, {mc.elapsed_ms:.0f} ms)")
+        set_toast(f"xG: {mc.xg * 100:.1f}% ± {mc.std_error * 100:.1f}% ({n_val}, {mc.elapsed_ms:.0f} ms)")
 
     def run_coach() -> None:
         nonlocal coach_sugg
@@ -298,7 +298,20 @@ def run(*, screenshot_path: str | None = None, initial_screen: str = "menu") -> 
                 "lin_pred_y": snap.lin_pred_y,
                 "quad_pred_y": snap.quad_pred_y,
                 "xg": mc.xg,
-                "xg_se": mc.se,
+                "xg_se": mc.std_error,
+                "coach": (
+                    {
+                        "method": coach_sugg.method,
+                        "theta_deg": coach_sugg.theta_deg,
+                        "spin": coach_sugg.spin,
+                        "cost": coach_sugg.cost,
+                        "evals": coach_sugg.evals,
+                        "wall_y": coach_sugg.wall_y,
+                        "goal_y": coach_sugg.goal_y,
+                    }
+                    if coach_sugg
+                    else None
+                ),
             },
         }
         out.write_text(json.dumps(payload, indent=2), encoding="utf-8")

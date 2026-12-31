@@ -253,7 +253,7 @@ class MenuScreen:
         # Kredit anggota kelompok di kiri bawah
         cred = "Dimas Artha (M3, M7)   •   Cipta Haidar (M6, M8)   •   Muhammad Arrafi (M9, M10)"
         screen.blit(self.fonts.small.render(cred, True, theme.TEXT_SECONDARY), (lx, 606))
-        screen.blit(self.fonts.micro.render("D-4 Teknik Informatika  •  Politeknik Negeri Bandung  •  Prototipe UI", True, theme.TEXT_MUTED), (lx, 626))
+        screen.blit(self.fonts.micro.render("D-4 Teknik Informatika  •  Politeknik Negeri Bandung  •  2026/2027", True, theme.TEXT_MUTED), (lx, 626))
 
         # ── Kolom kanan: Kartu Menu Utama ────────────────────────────────────
         cr = self.card_rect
