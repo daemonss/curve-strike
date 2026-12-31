@@ -37,12 +37,11 @@ curve-strike/
 │   ├── modul8_regresi.py
 │   ├── modul9_montecarlo.py
 │   └── modul10_optimasi.py
-├── engine/               # Logika game, renderer, UI, AI kiper, dan pencatatan log
-├── assets/               # Font, sprite, dan audio
-│   ├── fonts/
-│   ├── sprites/
-│   └── sounds/
-└── tests/                # Unit test pytest per modul
+├── engine/               # Logika game, simulasi 6 modul, renderer prosedural, UI, & audio
+├── assets/               # Aset font (.ttf open-source) dan efek suara (.wav)
+│   ├── fonts/            # Roboto & DejaVu Sans Mono (konsisten lintas OS)
+│   └── sounds/           # 11 efek suara stadion & UI (kick, whistle, goal, crossbar, dll.)
+└── tests/                # Unit test & uji integrasi pytest per modul
 ```
 
 ## Menyiapkan Lingkungan & Menjalankan

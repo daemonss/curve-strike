@@ -12,6 +12,7 @@ import pygame
 
 import config
 from engine import theme
+from engine.audio import SoundManager
 from engine.simulation import (
     CoachSuggestion,
     KEEPER_MAX_SAVE_KMH,
@@ -39,10 +40,10 @@ def _build_widgets() -> dict:
     x0 = sb.left + 18
     w = sb.width - 36
 
-    # Topbar interactive pills
+    # Topbar interactive pills (jarak lega sebelum panel KPI di kanan)
     btn_mode = Button(
         "Mode: Normal",
-        pygame.Rect(tb.left + 278, tb.centery - 13, 102, 26),
+        pygame.Rect(tb.left + 182, tb.centery - 13, 102, 26),
         fill=theme.PANEL_CARD,
         border=theme.ACCENT_SKY,
         text_color=theme.ACCENT_SKY,
@@ -52,7 +53,7 @@ def _build_widgets() -> dict:
     )
     btn_seed = Button(
         "Seed: 1",
-        pygame.Rect(tb.left + 386, tb.centery - 13, 68, 26),
+        pygame.Rect(tb.left + 290, tb.centery - 13, 66, 26),
         fill=theme.PANEL_CARD,
         border=theme.ACCENT_AMBER,
         text_color=theme.ACCENT_AMBER,
@@ -60,9 +61,19 @@ def _build_widgets() -> dict:
         bold=False,
         radius=8,
     )
+    btn_sfx = Button(
+        "SFX: ON",
+        pygame.Rect(tb.left + 362, tb.centery - 13, 68, 26),
+        fill=(14, 42, 32),
+        border=theme.ACCENT_GOAL,
+        text_color=(134, 239, 172),
+        accent_hover=(22, 62, 46),
+        bold=False,
+        radius=8,
+    )
     btn_help = Button(
         "[H] Info",
-        pygame.Rect(tb.left + 460, tb.centery - 13, 62, 26),
+        pygame.Rect(tb.left + 436, tb.centery - 13, 64, 26),
         fill=theme.PANEL_CARD,
         border=theme.PANEL_BORDER,
         text_color=theme.TEXT_SECONDARY,
@@ -72,7 +83,7 @@ def _build_widgets() -> dict:
     )
     btn_menu = Button(
         "Menu",
-        pygame.Rect(tb.left + 528, tb.centery - 13, 52, 26),
+        pygame.Rect(tb.left + 506, tb.centery - 13, 52, 26),
         fill=theme.PANEL_CARD,
         border=theme.PANEL_BORDER,
         text_color=theme.TEXT_SECONDARY,
@@ -84,18 +95,18 @@ def _build_widgets() -> dict:
     # Preset chips
     pw = (w - 12) // 3
     presets = [
-        Button("Euler vs RK4", pygame.Rect(x0, sb.top + 38, pw, 25), fill=(15, 42, 34), border=(34, 130, 86), text_color=(134, 239, 172), accent_hover=(22, 68, 52), bold=False, radius=6, active=True),
-        Button("Kiper AI", pygame.Rect(x0 + pw + 6, sb.top + 38, pw, 25), fill=(18, 36, 62), border=(56, 128, 198), text_color=(147, 197, 253), accent_hover=(28, 56, 94), bold=False, radius=6),
-        Button("Kena Pagar", pygame.Rect(x0 + 2 * (pw + 6), sb.top + 38, pw, 25), fill=(48, 22, 32), border=(150, 48, 72), text_color=(253, 164, 175), accent_hover=(74, 32, 48), bold=False, radius=6),
+        Button("Euler vs RK4", pygame.Rect(x0, sb.top + 38, pw, 26), fill=(15, 42, 34), border=(34, 130, 86), text_color=(134, 239, 172), accent_hover=(22, 68, 52), bold=False, radius=6, active=True),
+        Button("Kiper AI", pygame.Rect(x0 + pw + 6, sb.top + 38, pw, 26), fill=(18, 36, 62), border=(56, 128, 198), text_color=(147, 197, 253), accent_hover=(28, 56, 94), bold=False, radius=6),
+        Button("Kena Pagar", pygame.Rect(x0 + 2 * (pw + 6), sb.top + 38, pw, 26), fill=(48, 22, 32), border=(150, 48, 72), text_color=(253, 164, 175), accent_hover=(74, 32, 48), bold=False, radius=6),
     ]
 
     sliders = [
-        Slider("Daya / v₀", "m/s", 16.0, 32.0, config.DEFAULT_V0, 0.5, pygame.Rect(x0, sb.top + 74, w, 48), theme.ACCENT_RK4),
-        Slider("Sudut θ", "°", 10.0, 38.0, config.DEFAULT_THETA_DEG, 0.5, pygame.Rect(x0, sb.top + 126, w, 48), theme.ACCENT_SKY),
-        Slider("Putaran s", "rad/s", -30.0, 30.0, config.DEFAULT_SPIN, 1.0, pygame.Rect(x0, sb.top + 178, w, 48), theme.ACCENT_AMBER, fmt="+.0f"),
+        Slider("Daya / v0", "m/s", 16.0, 32.0, config.DEFAULT_V0, 0.5, pygame.Rect(x0, sb.top + 76, w, 40), theme.ACCENT_RK4),
+        Slider("Sudut θ", "°", 10.0, 38.0, config.DEFAULT_THETA_DEG, 0.5, pygame.Rect(x0, sb.top + 124, w, 40), theme.ACCENT_SKY),
+        Slider("Putaran s", "rad/s", -30.0, 30.0, config.DEFAULT_SPIN, 1.0, pygame.Rect(x0, sb.top + 172, w, 40), theme.ACCENT_AMBER, fmt="+.0f"),
     ]
 
-    ty = sb.top + 264
+    ty = sb.top + 256
     row_h = 33
     toggles = [
         ToggleGroup("M7 • PDB", ["Euler", "RK4"], 1, pygame.Rect(x0, ty + 0 * row_h, w, 29), theme.ACCENT_RK4),
@@ -109,7 +120,7 @@ def _build_widgets() -> dict:
     # Tombol "Salin" kecil di sisi kanan kotak AI Coach
     btn_apply_coach = Button(
         "Salin",
-        pygame.Rect(sb.right - 18 - 64, sb.top + 492, 56, 28),
+        pygame.Rect(sb.right - 18 - 64, sb.top + 483, 56, 28),
         fill=(56, 38, 12),
         border=theme.ACCENT_AMBER,
         text_color=(254, 240, 138),
@@ -118,7 +129,7 @@ def _build_widgets() -> dict:
         radius=6,
     )
 
-    by = sb.top + 538
+    by = sb.top + 532
     hw = (w - 8) // 2
     btn_xg = Button("[X] Hitung xG%", pygame.Rect(x0, by, hw, 36), fill=(18, 44, 50), border=theme.ACCENT_TEAL, text_color=theme.ACCENT_RK4, accent_hover=(26, 66, 74), bold=False)
     btn_coach = Button("[C] AI Coach", pygame.Rect(x0 + hw + 8, by, hw, 36), fill=(48, 34, 14), border=theme.ACCENT_AMBER, text_color=(252, 211, 77), accent_hover=(72, 50, 18), bold=False)
@@ -126,9 +137,34 @@ def _build_widgets() -> dict:
     btn_shot = Button("[P] Simpan PNG", pygame.Rect(x0, by + 98, hw, 32), fill=theme.PANEL_CARD, border=theme.PANEL_BORDER, text_color=theme.TEXT_SECONDARY, accent_hover=theme.PANEL_HOVER, bold=False)
     btn_reset = Button("[R] Reset", pygame.Rect(x0 + hw + 8, by + 98, hw, 32), fill=theme.PANEL_CARD, border=theme.PANEL_BORDER, text_color=theme.TEXT_SECONDARY, accent_hover=theme.PANEL_HOVER, bold=False)
 
+    # Tombol aksi pada overlay "SESI SELESAI!" di tengah viewport
+    vp = theme.VIEWPORT_RECT
+    modal_y = vp.centery + 58
+    btn_modal_replay = Button(
+        "[R] Main Lagi",
+        pygame.Rect(vp.centerx - 178, modal_y, 168, 38),
+        fill=theme.ACCENT_GOAL,
+        border=theme.ACCENT_GOAL,
+        text_color=(6, 24, 14),
+        accent_hover=(52, 211, 114),
+        bold=False,
+        radius=9,
+    )
+    btn_modal_free = Button(
+        "[M] Mode Bebas",
+        pygame.Rect(vp.centerx + 10, modal_y, 168, 38),
+        fill=(14, 38, 56),
+        border=theme.ACCENT_RK4,
+        text_color=theme.ACCENT_RK4,
+        accent_hover=(20, 56, 82),
+        bold=False,
+        radius=9,
+    )
+
     return {
         "btn_mode": btn_mode,
         "btn_seed": btn_seed,
+        "btn_sfx": btn_sfx,
         "btn_help": btn_help,
         "btn_menu": btn_menu,
         "presets": presets,
@@ -140,10 +176,12 @@ def _build_widgets() -> dict:
         "btn_kick": btn_kick,
         "btn_shot": btn_shot,
         "btn_reset": btn_reset,
+        "btn_modal_replay": btn_modal_replay,
+        "btn_modal_free": btn_modal_free,
     }
 
 
-def run(*, screenshot_path: str | None = None, initial_screen: str = "menu") -> int:
+def run(*, screenshot_path: str | None = None, initial_screen: str = "menu", mute: bool = False) -> int:
     if screenshot_path:
         os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 
@@ -155,6 +193,7 @@ def run(*, screenshot_path: str | None = None, initial_screen: str = "menu") -> 
     renderer = Renderer(fonts)
     menu_screen = MenuScreen(fonts)
     guide_screen = GuideScreen(fonts, menu_screen.bg)
+    sfx = SoundManager(enabled=(not mute and not screenshot_path))
 
     w = _build_widgets()
     sliders: list[Slider] = w["sliders"]
@@ -162,6 +201,7 @@ def run(*, screenshot_path: str | None = None, initial_screen: str = "menu") -> 
     presets: list[Button] = w["presets"]
     btn_mode: Button = w["btn_mode"]
     btn_seed: Button = w["btn_seed"]
+    btn_sfx: Button = w["btn_sfx"]
     btn_help: Button = w["btn_help"]
     btn_menu: Button = w["btn_menu"]
     btn_apply_coach: Button = w["btn_apply_coach"]
@@ -170,6 +210,25 @@ def run(*, screenshot_path: str | None = None, initial_screen: str = "menu") -> 
     btn_kick: Button = w["btn_kick"]
     btn_shot: Button = w["btn_shot"]
     btn_reset: Button = w["btn_reset"]
+    btn_modal_replay: Button = w["btn_modal_replay"]
+    btn_modal_free: Button = w["btn_modal_free"]
+
+    def sync_sfx_button() -> None:
+        if sfx.enabled and (sfx.available or screenshot_path is not None):
+            btn_sfx.text = "SFX: ON"
+            btn_sfx.fill = (14, 42, 32)
+            btn_sfx.border = theme.ACCENT_GOAL
+            btn_sfx.text_color = (134, 239, 172)
+            btn_sfx.accent_hover = (22, 62, 46)
+        else:
+            btn_sfx.text = "SFX: OFF"
+            btn_sfx.fill = theme.PANEL_CARD
+            btn_sfx.border = theme.PANEL_BORDER
+            btn_sfx.text_color = theme.TEXT_MUTED
+            btn_sfx.accent_hover = theme.PANEL_HOVER
+
+    if mute:
+        sync_sfx_button()
 
     screen_state = initial_screen  # "menu" | "guide" | "play"
     guide_return_to = "menu"
@@ -185,7 +244,9 @@ def run(*, screenshot_path: str | None = None, initial_screen: str = "menu") -> 
 
     snap = compute_preview(sliders[0].value, sliders[1].value, sliders[2].value, radar_seed=config.M8_SENSOR_SEED)
     mc = compute_mc_xg(sliders[0].value, sliders[1].value, sliders[2].value, n_samples=int(toggles[4].active), seed=SEEDS[seed_idx])
+    mc_stale = False
     coach_sugg: CoachSuggestion | None = None
+    last_v0 = sliders[0].value
     if screenshot_path:
         coach_sugg = suggest_ai_coach(sliders[0].value, sliders[1].value, sliders[2].value, method=toggles[5].active)
 
@@ -219,6 +280,14 @@ def run(*, screenshot_path: str | None = None, initial_screen: str = "menu") -> 
     particles: list[dict] = []
     toast = ""
     toast_timer = 0.0
+    session_whistle_delay = 0.0
+
+    def toggle_sfx() -> None:
+        is_on = sfx.toggle()
+        sync_sfx_button()
+        if is_on:
+            sfx.play("ui_click")
+        set_toast("Efek suara (SFX): ON" if is_on else "Efek suara (SFX): OFF (Mute)", 1.8)
 
     def set_toast(msg: str, dur: float = 2.4) -> None:
         nonlocal toast, toast_timer
@@ -241,23 +310,32 @@ def run(*, screenshot_path: str | None = None, initial_screen: str = "menu") -> 
         wall_jump_m = 0.0
         keeper_target_y = active_keeper_pred()
 
-    def refresh_preview() -> None:
-        nonlocal snap, keeper_target_y
+    def refresh_preview(*, mark_stale: bool = False) -> None:
+        nonlocal snap, keeper_target_y, mc_stale, coach_sugg, last_v0
         r_seed = config.M8_SENSOR_SEED if SEEDS[seed_idx] == 1 else SEEDS[seed_idx]
         snap = compute_preview(sliders[0].value, sliders[1].value, sliders[2].value, radar_seed=r_seed)
+        if mark_stale:
+            mc_stale = True
+            if abs(sliders[0].value - last_v0) > 1e-9:
+                coach_sugg = None
+                last_v0 = sliders[0].value
         if flight_phase == "idle":
             keeper_target_y = active_keeper_pred()
 
-    def run_xg() -> None:
-        nonlocal mc
+    def run_xg(*, play_sound: bool = True) -> None:
+        nonlocal mc, mc_stale
         n_val = int(toggles[4].active)
         mc = compute_mc_xg(sliders[0].value, sliders[1].value, sliders[2].value, n_samples=n_val, seed=SEEDS[seed_idx])
+        mc_stale = False
+        if play_sound:
+            sfx.play("compute_done")
         set_toast(f"xG: {mc.xg * 100:.1f}% ± {mc.std_error * 100:.1f}% ({n_val}, {mc.elapsed_ms:.0f} ms)")
 
     def run_coach() -> None:
         nonlocal coach_sugg
         m = toggles[5].active
         coach_sugg = suggest_ai_coach(sliders[0].value, sliders[1].value, sliders[2].value, method=m, seed=42)
+        sfx.play("compute_done")
         set_toast(f"AI Coach ({m}): θ*={coach_sugg.theta_deg:.1f}° s*={coach_sugg.spin:+.1f} — klik Salin!")
 
     def apply_coach() -> None:
@@ -269,7 +347,8 @@ def run(*, screenshot_path: str | None = None, initial_screen: str = "menu") -> 
         sliders[2].value = coach_sugg.spin
         clear_flight()
         refresh_preview()
-        run_xg()
+        run_xg(play_sound=False)
+        sfx.play("ui_click")
         set_toast(f"Setelan {coach_sugg.method} disalin ke tendangan!")
 
     def export_log() -> None:
@@ -335,6 +414,7 @@ def run(*, screenshot_path: str | None = None, initial_screen: str = "menu") -> 
         nonlocal flight_phase, flight_t, flight_states, flight_times, flight_stop_t, flight_outcome
         nonlocal ball_pos, ball_vel, ball_trail, kick_anim_t, keeper_cur_y, keeper_target_y, session_over
         if session_over:
+            reset_session()
             return
         if flight_phase == "flying":
             return
@@ -368,6 +448,7 @@ def run(*, screenshot_path: str | None = None, initial_screen: str = "menu") -> 
         flight_phase = "flying"
         flight_t = 0.0
         kick_anim_t = 0.001
+        sfx.play("kick")
         ball_pos = (config.KICK_X, config.KICK_Y)
         ball_vel = (flight_states[0][2], flight_states[0][3])
         ball_trail = [ball_pos]
@@ -377,7 +458,7 @@ def run(*, screenshot_path: str | None = None, initial_screen: str = "menu") -> 
 
     def finalize_kick(pos: tuple[float, float], vel: tuple[float, float]) -> None:
         nonlocal flight_phase, rebound_vel, rebound_t, score, quota_left, session_over
-        nonlocal shake_timer, net_ripple_t, keeper_save_flash
+        nonlocal shake_timer, net_ripple_t, keeper_save_flash, session_whistle_delay
         if not exp_mode and quota_left > 0:
             quota_left -= 1
 
@@ -390,6 +471,7 @@ def run(*, screenshot_path: str | None = None, initial_screen: str = "menu") -> 
             if is_tb:
                 session_stats["top_bins"] += 1
             net_ripple_t = 0.001
+            sfx.play("top_bins" if is_tb else "goal")
             spawn_particles(config.GOAL_X, pos[1], [theme.ACCENT_GOAL, theme.ACCENT_RK4, theme.ACCENT_AMBER], 36)
             set_banner(f"{flight_outcome}!", f"+{pts} poin  (termasuk +{acc_bonus} akurasi) • {toggles[0].active}", theme.ACCENT_GOAL, 2.8)
             flight_phase = "rebound"
@@ -398,6 +480,7 @@ def run(*, screenshot_path: str | None = None, initial_screen: str = "menu") -> 
         elif flight_outcome == "KENA PAGAR":
             session_stats["walls"] += 1
             shake_timer = 0.28
+            sfx.play("wall_hit")
             spawn_particles(config.WALL_X, pos[1], [theme.ACCENT_EULER, theme.ACCENT_AMBER], 20)
             set_banner("KENA PAGAR!", f"Bola terblok di y = {pos[1]:.2f} m (batas 2,06 m)", theme.ACCENT_EULER, 2.5)
             flight_phase = "rebound"
@@ -407,6 +490,7 @@ def run(*, screenshot_path: str | None = None, initial_screen: str = "menu") -> 
             session_stats["saves"] += 1
             shake_timer = 0.22
             keeper_save_flash = 1.0
+            sfx.play("keeper_save")
             spawn_particles(config.GOALKEEPER_X, pos[1], [theme.ACCENT_GOAL, (254, 249, 195)], 24)
             set_banner("DITEPIS KIPER!", f"Prediksi {toggles[3].active} tepat (ŷ={active_keeper_pred():.2f} m)", theme.ACCENT_AMBER, 2.6)
             flight_phase = "rebound"
@@ -415,6 +499,7 @@ def run(*, screenshot_path: str | None = None, initial_screen: str = "menu") -> 
         elif flight_outcome == "KENA MISTAR":
             session_stats["misses"] += 1
             shake_timer = 0.30
+            sfx.play("crossbar")
             spawn_particles(config.GOAL_X, config.CROSSBAR_HEIGHT, [(255, 255, 255), theme.ACCENT_AMBER], 24)
             set_banner("KENA MISTAR!", f"y_goal = {pos[1]:.2f} m ({toggles[0].active})", theme.ACCENT_EULER, 2.5)
             flight_phase = "rebound"
@@ -422,27 +507,31 @@ def run(*, screenshot_path: str | None = None, initial_screen: str = "menu") -> 
             rebound_t = 0.0
         else:
             session_stats["misses"] += 1
+            sfx.play("miss")
             set_banner(flight_outcome, f"y_goal = {pos[1]:.2f} m ({toggles[0].active})", theme.ACCENT_EULER, 2.3)
             flight_phase = "idle"
 
         if not exp_mode and quota_left == 0:
             session_over = True
+            session_whistle_delay = 0.65
 
     def reset_session() -> None:
-        nonlocal score, quota_left, session_over, coach_sugg, banner_timer
+        nonlocal score, quota_left, session_over, coach_sugg, banner_timer, session_whistle_delay
         sliders[0].value, sliders[1].value, sliders[2].value = config.DEFAULT_V0, config.DEFAULT_THETA_DEG, config.DEFAULT_SPIN
         for i, pb in enumerate(presets):
             pb.active = i == 0
         score = 0
         quota_left = config.KICK_QUOTA
         session_over = False
+        session_whistle_delay = 0.0
         for k in session_stats:
             session_stats[k] = 0
         coach_sugg = None
         banner_timer = 0.0
         clear_flight()
         refresh_preview()
-        run_xg()
+        run_xg(play_sound=False)
+        sfx.play("whistle")
         set_toast("Sesi direset ke setelan awal")
 
     def apply_preset(idx: int, *, announce: bool = True) -> None:
@@ -452,23 +541,26 @@ def run(*, screenshot_path: str | None = None, initial_screen: str = "menu") -> 
             p2.active = j == idx
         clear_flight()
         refresh_preview()
-        run_xg()
+        run_xg(play_sound=False)
         if announce:
+            sfx.play("ui_click")
             set_toast(desc, 3.0)
 
     def start_from_menu(as_experiment: bool) -> None:
-        nonlocal exp_mode, screen_state, score, quota_left, session_over, coach_sugg, banner_timer
+        nonlocal exp_mode, screen_state, score, quota_left, session_over, coach_sugg, banner_timer, session_whistle_delay
         exp_mode = as_experiment
         btn_mode.text = "Mode: Bebas" if exp_mode else "Mode: Normal"
         score = 0
         quota_left = config.KICK_QUOTA
         session_over = False
+        session_whistle_delay = 0.0
         for k in session_stats:
             session_stats[k] = 0
         coach_sugg = None
         banner_timer = 0.0
         apply_preset(menu_screen.preset_idx, announce=False)
         screen_state = "play"
+        sfx.play("whistle")
         set_toast(f"{btn_mode.text} • Skenario: {PRESET_CONFIGS[menu_screen.preset_idx][0]}", 2.8)
 
     def draw_frame() -> None:
@@ -484,6 +576,7 @@ def run(*, screenshot_path: str | None = None, initial_screen: str = "menu") -> 
         if shake_timer > 0.0:
             mag = max(1, int(5 * (shake_timer / 0.30)))
             shake = (random.randint(-mag, mag), random.randint(-mag, mag))
+        btn_kick.text = "MAIN LAGI!  (R / Spasi)" if session_over else "TENDANG!  (Spasi)"
         renderer.render(
             screen,
             snap,
@@ -499,6 +592,7 @@ def run(*, screenshot_path: str | None = None, initial_screen: str = "menu") -> 
             presets=presets,
             btn_mode=btn_mode,
             btn_seed=btn_seed,
+            btn_sfx=btn_sfx,
             btn_help=btn_help,
             btn_menu=btn_menu,
             btn_xg=btn_xg,
@@ -507,7 +601,10 @@ def run(*, screenshot_path: str | None = None, initial_screen: str = "menu") -> 
             btn_kick=btn_kick,
             btn_shot=btn_shot,
             btn_reset=btn_reset,
+            btn_modal_replay=btn_modal_replay,
+            btn_modal_free=btn_modal_free,
             coach_sugg=coach_sugg,
+            mc_stale=mc_stale,
             score=score,
             quota_left=quota_left,
             exp_mode=exp_mode,
@@ -560,6 +657,7 @@ def run(*, screenshot_path: str | None = None, initial_screen: str = "menu") -> 
                 elif action == "play_exp":
                     start_from_menu(as_experiment=True)
                 elif action == "guide":
+                    sfx.play("ui_click")
                     guide_return_to = "menu"
                     screen_state = "guide"
                 continue
@@ -567,9 +665,11 @@ def run(*, screenshot_path: str | None = None, initial_screen: str = "menu") -> 
             if screen_state == "guide":
                 action = guide_screen.handle_event(event)
                 if action == "back":
+                    sfx.play("ui_click")
                     screen_state = guide_return_to
                 elif action == "play":
                     if guide_return_to == "play":
+                        sfx.play("ui_click")
                         screen_state = "play"
                     else:
                         start_from_menu(as_experiment=False)
@@ -587,17 +687,17 @@ def run(*, screenshot_path: str | None = None, initial_screen: str = "menu") -> 
                 elif event.key in (pygame.K_SPACE, pygame.K_RETURN):
                     launch_kick()
                 elif event.key == pygame.K_LEFT and sliders[0].nudge(-0.5):
-                    clear_flight(); refresh_preview()
+                    clear_flight(); refresh_preview(mark_stale=True)
                 elif event.key == pygame.K_RIGHT and sliders[0].nudge(0.5):
-                    clear_flight(); refresh_preview()
+                    clear_flight(); refresh_preview(mark_stale=True)
                 elif event.key == pygame.K_DOWN and sliders[1].nudge(-0.5):
-                    clear_flight(); refresh_preview()
+                    clear_flight(); refresh_preview(mark_stale=True)
                 elif event.key == pygame.K_UP and sliders[1].nudge(0.5):
-                    clear_flight(); refresh_preview()
+                    clear_flight(); refresh_preview(mark_stale=True)
                 elif event.key == pygame.K_q and sliders[2].nudge(-1.0):
-                    clear_flight(); refresh_preview()
+                    clear_flight(); refresh_preview(mark_stale=True)
                 elif event.key == pygame.K_e and sliders[2].nudge(1.0):
-                    clear_flight(); refresh_preview()
+                    clear_flight(); refresh_preview(mark_stale=True)
                 elif event.key == pygame.K_x:
                     run_xg()
                 elif event.key == pygame.K_c:
@@ -606,7 +706,10 @@ def run(*, screenshot_path: str | None = None, initial_screen: str = "menu") -> 
                     apply_coach()
                 elif event.key == pygame.K_g:
                     show_ghost = not show_ghost
+                    sfx.play("ui_click")
                     set_toast(f"Ghost Euler/RK4: {'ON' if show_ghost else 'OFF'}", 1.8)
+                elif event.key == pygame.K_v:
+                    toggle_sfx()
                 elif event.key == pygame.K_s:
                     seed_idx = (seed_idx + 1) % len(SEEDS)
                     btn_seed.text = f"Seed: {SEEDS[seed_idx]}"
@@ -615,6 +718,7 @@ def run(*, screenshot_path: str | None = None, initial_screen: str = "menu") -> 
                     exp_mode = not exp_mode
                     session_over = False
                     btn_mode.text = "Mode: Bebas" if exp_mode else "Mode: Normal"
+                    sfx.play("ui_click")
                     set_toast(f"Beralih ke {btn_mode.text}")
                 elif event.key == pygame.K_l:
                     export_log()
@@ -631,17 +735,21 @@ def run(*, screenshot_path: str | None = None, initial_screen: str = "menu") -> 
                     for pb in presets:
                         pb.active = False
                     clear_flight()
-                    refresh_preview()
+                    refresh_preview(mark_stale=True)
 
             for ti, tg in enumerate(toggles):
                 if tg.handle_event(event):
                     if ti == 0:
+                        sfx.play("ui_click")
                         set_toast(f"Solver aktif: {tg.active} (tekan Spasi untuk lihat beda!)")
                     elif ti == 1:
+                        sfx.play("ui_click")
                         set_toast(f"Metode akar M3: {tg.active}")
                     elif ti == 2:
+                        sfx.play("ui_click")
                         set_toast(f"Skema turunan M6: Beda {tg.active}")
                     elif ti == 3:
+                        sfx.play("ui_click")
                         keeper_target_y = active_keeper_pred()
                         set_toast(f"AI Kiper M8: Regresi {tg.active} (ŷ={keeper_target_y:.2f} m)")
                     elif ti == 4:
@@ -654,15 +762,20 @@ def run(*, screenshot_path: str | None = None, initial_screen: str = "menu") -> 
                     apply_preset(idx)
 
             if btn_help.handle_event(event):
+                sfx.play("ui_click")
                 guide_return_to = "play"
                 screen_state = "guide"
             if btn_menu.handle_event(event):
+                sfx.play("ui_click")
                 clear_flight()
                 screen_state = "menu"
+            if btn_sfx.handle_event(event):
+                toggle_sfx()
             if btn_mode.handle_event(event):
                 exp_mode = not exp_mode
                 session_over = False
                 btn_mode.text = "Mode: Bebas" if exp_mode else "Mode: Normal"
+                sfx.play("ui_click")
                 set_toast(f"Beralih ke {btn_mode.text}")
             if btn_seed.handle_event(event):
                 seed_idx = (seed_idx + 1) % len(SEEDS)
@@ -682,8 +795,50 @@ def run(*, screenshot_path: str | None = None, initial_screen: str = "menu") -> 
                 out.parent.mkdir(parents=True, exist_ok=True)
                 pygame.image.save(screen, str(out))
                 set_toast(f"Tersimpan: {out}")
+            if session_over:
+                if btn_modal_replay.handle_event(event):
+                    reset_session()
+                    continue
+                if btn_modal_free.handle_event(event):
+                    exp_mode = True
+                    session_over = False
+                    btn_mode.text = "Mode: Bebas"
+                    sfx.play("ui_click")
+                    set_toast("Beralih ke Mode: Bebas (kuota tak terbatas)")
+                    continue
+
             if btn_reset.handle_event(event):
                 reset_session()
+
+        # Perbarui kursor tangan saat melayang di atas elemen interaktif
+        mpos = pygame.mouse.get_pos()
+        over_ui = False
+        if screen_state == "menu":
+            over_ui = any(r.collidepoint(mpos) for r in menu_screen.action_rects) or any(
+                pb.rect.collidepoint(mpos) for pb in menu_screen.preset_btns
+            )
+        elif screen_state == "guide":
+            over_ui = guide_screen.btn_play.rect.collidepoint(mpos) or guide_screen.btn_back.rect.collidepoint(mpos)
+        else:
+            clickables = [
+                btn_mode, btn_seed, btn_sfx, btn_help, btn_menu,
+                btn_xg, btn_coach, btn_kick, btn_shot, btn_reset, *presets,
+            ]
+            if coach_sugg:
+                clickables.append(btn_apply_coach)
+            if session_over:
+                clickables.extend([btn_modal_replay, btn_modal_free])
+            over_ui = (
+                any(b.rect.collidepoint(mpos) for b in clickables)
+                or any(sl.track_rect.inflate(14, 22).collidepoint(mpos) for sl in sliders)
+                or any(r.collidepoint(mpos) for tg in toggles for r in tg._option_rects())
+            )
+        try:
+            pygame.mouse.set_cursor(
+                pygame.SYSTEM_CURSOR_HAND if over_ui else pygame.SYSTEM_CURSOR_ARROW
+            )
+        except pygame.error:
+            pass
 
         if screen_state != "play":
             draw_frame()
@@ -772,6 +927,12 @@ def run(*, screenshot_path: str | None = None, initial_screen: str = "menu") -> 
             p["life"] -= dt_frame * 1.15
             if p["life"] <= 0:
                 particles.remove(p)
+
+        if session_whistle_delay > 0.0:
+            session_whistle_delay -= dt_frame
+            if session_whistle_delay <= 0.0:
+                session_whistle_delay = 0.0
+                sfx.play("session_end")
 
         if shake_timer > 0.0:
             shake_timer = max(0.0, shake_timer - dt_frame)

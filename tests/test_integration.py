@@ -88,3 +88,39 @@ def test_temporary_preview_data_removed() -> None:
     engine_dir = Path(__file__).resolve().parent.parent / "engine"
     assert not (engine_dir / "preview_data.py").exists()
     assert (engine_dir / "simulation.py").exists()
+
+
+def test_sound_assets_and_headless_manager() -> None:
+    """Pastikan seluruh 11 aset SFX WAV tersedia valid dan SoundManager aman saat mute/headless."""
+    import wave
+
+    from engine import audio
+
+    paths = audio.ensure_sound_assets()
+    assert len(paths) == 11
+    for p in paths:
+        assert p.exists() and p.stat().st_size > 1000
+        with wave.open(str(p), "rb") as wf:
+            assert wf.getnchannels() == 1
+            assert wf.getsampwidth() == 2
+            assert wf.getframerate() == audio.SAMPLE_RATE
+            assert wf.getnframes() > 500
+
+    mgr = audio.SoundManager(enabled=False)
+    assert mgr.enabled is False
+    mgr.play("kick")  # Tidak melempar error saat mute/headless
+
+
+def test_bundled_ttf_font_assets_present() -> None:
+    """Pastikan keempat berkas font .ttf open-source tersedia di assets/fonts/."""
+    fonts_dir = Path(__file__).resolve().parent.parent / "assets" / "fonts"
+    for filename in (
+        "Roboto-Regular.ttf",
+        "Roboto-Medium.ttf",
+        "DejaVuSansMono.ttf",
+        "DejaVuSansMono-Bold.ttf",
+    ):
+        fpath = fonts_dir / filename
+        assert fpath.exists() and fpath.stat().st_size > 100_000
+
+

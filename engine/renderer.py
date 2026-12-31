@@ -165,16 +165,13 @@ def _build_stadium_backdrop(fonts: theme.FontPack) -> pygame.Surface:
         pygame.draw.circle(bokeh, col, (px, py), rng.choice([1, 1, 2]))
     surf.blit(bokeh, (0, 0))
 
-    # 4. Papan iklan LED pinggir lapangan (kontras halus agar pemain tetap menonjol)
-    board_h = 13
+    # 4. Papan perimeter LED tipis & tenang (tanpa teks padat agar kaki pemain tetap bersih)
+    board_h = 10
     board_y = ground_y - board_h
-    pygame.draw.rect(surf, (10, 20, 38), (0, board_y, w, board_h))
-    pygame.draw.line(surf, (24, 128, 152), (0, board_y), (w, board_y), 1)
-    ad_txt = fonts.micro_b.render("CURVE STRIKE   •   FREE-KICK PHYSICS 2D   •   25TI3101   •   ", True, (42, 92, 118))
-    ax = 8
-    while ax < w:
-        surf.blit(ad_txt, (ax, board_y + 2))
-        ax += ad_txt.get_width()
+    pygame.draw.rect(surf, (9, 18, 34), (0, board_y, w, board_h))
+    pygame.draw.line(surf, (22, 92, 114), (0, board_y), (w, board_y), 1)
+    for dx in range(14, w, 46):
+        pygame.draw.rect(surf, (18, 50, 74), (dx, board_y + 4, 22, 2), border_radius=1)
 
     # 5. Rumput stadion dengan strip perspektif lembut
     turf_h = h - ground_y
@@ -249,6 +246,7 @@ class Renderer:
         presets: list[Button],
         btn_mode: Button,
         btn_seed: Button,
+        btn_sfx: Button,
         btn_help: Button,
         btn_menu: Button,
         btn_xg: Button,
@@ -257,31 +255,34 @@ class Renderer:
         btn_kick: Button,
         btn_shot: Button,
         btn_reset: Button,
-        coach_sugg: CoachSuggestion | None,
-        score: int,
-        quota_left: int,
-        exp_mode: bool,
-        ball_pos: tuple[float, float] | None,
-        ball_vel: tuple[float, float] | None,
-        ball_trail: list[tuple[float, float]],
-        ball_spin_angle: float,
-        kick_anim_t: float,
-        wall_jump_m: float,
-        keeper_cur_y: float,
-        keeper_save_flash: float,
-        net_ripple_t: float,
-        banner_text: str,
-        banner_sub: str,
-        banner_color: tuple[int, int, int],
-        banner_alpha: float,
-        particles: list[dict],
-        shake: tuple[int, int],
-        toast: str,
-        session_over: bool,
-        session_stats: dict,
+        btn_modal_replay: Button | None = None,
+        btn_modal_free: Button | None = None,
+        coach_sugg: CoachSuggestion | None = None,
+        mc_stale: bool = False,
+        score: int = 0,
+        quota_left: int = config.KICK_QUOTA,
+        exp_mode: bool = False,
+        ball_pos: tuple[float, float] | None = None,
+        ball_vel: tuple[float, float] | None = None,
+        ball_trail: list[tuple[float, float]] | None = None,
+        ball_spin_angle: float = 0.0,
+        kick_anim_t: float = 0.0,
+        wall_jump_m: float = 0.0,
+        keeper_cur_y: float = config.GOALKEEPER_INIT_Y,
+        keeper_save_flash: float = 0.0,
+        net_ripple_t: float = 0.0,
+        banner_text: str = "",
+        banner_sub: str = "",
+        banner_color: tuple[int, int, int] = theme.ACCENT_GOAL,
+        banner_alpha: float = 0.0,
+        particles: list[dict] | None = None,
+        shake: tuple[int, int] = (0, 0),
+        toast: str = "",
+        session_over: bool = False,
+        session_stats: dict | None = None,
     ) -> None:
         screen.fill(theme.BG_APP)
-        self._draw_topbar(screen, mc, score, quota_left, exp_mode, btn_mode, btn_seed, btn_help, btn_menu)
+        self._draw_topbar(screen, mc, mc_stale, score, quota_left, exp_mode, btn_mode, btn_seed, btn_sfx, btn_help, btn_menu)
         self._draw_viewport(
             screen,
             snap,
@@ -293,7 +294,7 @@ class Renderer:
             coach_sugg=coach_sugg,
             ball_pos=ball_pos,
             ball_vel=ball_vel,
-            ball_trail=ball_trail,
+            ball_trail=ball_trail or [],
             ball_spin_angle=ball_spin_angle,
             kick_anim_t=kick_anim_t,
             wall_jump_m=wall_jump_m,
@@ -304,13 +305,15 @@ class Renderer:
             banner_sub=banner_sub,
             banner_color=banner_color,
             banner_alpha=banner_alpha,
-            particles=particles,
+            particles=particles or [],
             shake=shake,
             session_over=session_over,
-            session_stats=session_stats,
+            session_stats=session_stats or {"goals": 0, "top_bins": 0, "saves": 0, "walls": 0, "misses": 0},
             score=score,
+            btn_modal_replay=btn_modal_replay,
+            btn_modal_free=btn_modal_free,
         )
-        self._draw_telemetry_strip(screen, snap, mc, active_pdb, active_root, active_diff, active_reg)
+        self._draw_telemetry_strip(screen, snap, mc, mc_stale, active_pdb, active_root, active_diff, active_reg)
         self._draw_sidebar(
             screen,
             snap,
@@ -331,11 +334,13 @@ class Renderer:
         self,
         screen: pygame.Surface,
         mc: MonteCarloResult,
+        mc_stale: bool,
         score: int,
         quota_left: int,
         exp_mode: bool,
         btn_mode: Button,
         btn_seed: Button,
+        btn_sfx: Button,
         btn_help: Button,
         btn_menu: Button,
     ) -> None:
@@ -343,21 +348,14 @@ class Renderer:
         cx = theme.TOPBAR_RECT.left + 14
         cy = theme.TOPBAR_RECT.centery
 
-        pygame.draw.rect(screen, theme.ACCENT_RK4, pygame.Rect(cx, cy - 13, 5, 26), border_radius=3)
-        screen.blit(self.fonts.title.render("CURVE STRIKE", True, theme.TEXT_PRIMARY), (cx + 13, cy - 16))
-        screen.blit(self.fonts.small.render("Free-Kick Physics 2D", True, theme.TEXT_SECONDARY), (cx + 14, cy + 4))
+        pygame.draw.rect(screen, theme.ACCENT_RK4, pygame.Rect(cx, cy - 14, 5, 28), border_radius=3)
+        screen.blit(self.fonts.title.render("CURVE STRIKE", True, theme.TEXT_PRIMARY), (cx + 13, cy - 17))
+        screen.blit(self.fonts.micro.render("Free-Kick Physics 2D", True, theme.TEXT_SECONDARY), (cx + 14, cy + 5))
 
-        # Status pill 6 modul
-        pill = pygame.Rect(cx + 158, cy - 12, 98, 24)
-        pygame.draw.rect(screen, (14, 44, 34), pill, border_radius=12)
-        pygame.draw.rect(screen, (30, 102, 68), pill, width=1, border_radius=12)
-        pygame.draw.circle(screen, theme.ACCENT_GOAL, (pill.left + 12, pill.centery), 4)
-        pt = self.fonts.micro_b.render("6 Modul Aktif", True, (134, 239, 172))
-        screen.blit(pt, (pill.left + 21, pill.centery - pt.get_height() // 2))
-
-        # Interactive Mode, Seed, Info & Menu buttons
+        # Tombol kontrol cepat di topbar (Mode, Seed, Suara, Info, Menu)
         btn_mode.draw(screen, self.fonts)
         btn_seed.draw(screen, self.fonts)
+        btn_sfx.draw(screen, self.fonts)
         btn_help.draw(screen, self.fonts)
         btn_menu.draw(screen, self.fonts)
 
@@ -367,15 +365,17 @@ class Renderer:
             pygame.draw.rect(screen, theme.PANEL_BORDER, r, width=1, border_radius=8)
             ls = self.fonts.micro.render(label, True, theme.TEXT_MUTED)
             vs = self.fonts.mono_b.render(val, True, accent)
-            screen.blit(ls, (r.left + 8, r.centery - ls.get_height() // 2))
-            screen.blit(vs, (r.right - vs.get_width() - 8, r.centery - vs.get_height() // 2))
-            return r.left - 6
+            screen.blit(ls, (r.left + 9, r.centery - ls.get_height() // 2))
+            screen.blit(vs, (r.right - vs.get_width() - 9, r.centery - vs.get_height() // 2))
+            return r.left - 7
 
         rx = theme.TOPBAR_RECT.right - 10
-        rx = kpi_pill(rx, 94, "xG", f"{mc.xg * 100:4.1f}%", theme.ACCENT_AMBER)
+        xg_lbl = "xG*" if mc_stale else "xG"
+        xg_col = theme.TEXT_MUTED if mc_stale else theme.ACCENT_AMBER
+        rx = kpi_pill(rx, 98, xg_lbl, f"{mc.xg * 100:4.1f}%", xg_col)
         q_str = "∞" if exp_mode else f"{quota_left}/{config.KICK_QUOTA}"
-        rx = kpi_pill(rx, 86, "KUOTA", q_str, theme.TEXT_PRIMARY)
-        kpi_pill(rx, 90, "SKOR", f"{score}", theme.ACCENT_GOAL)
+        rx = kpi_pill(rx, 88, "KUOTA", q_str, theme.TEXT_PRIMARY)
+        kpi_pill(rx, 92, "SKOR", f"{score}", theme.ACCENT_GOAL)
 
     def _draw_viewport(
         self,
@@ -406,6 +406,8 @@ class Renderer:
         session_over: bool,
         session_stats: dict,
         score: int,
+        btn_modal_replay: Button | None = None,
+        btn_modal_free: Button | None = None,
     ) -> None:
         w, h = theme.VIEWPORT_RECT.size
         vp = pygame.Surface((w, h), pygame.SRCALPHA)
@@ -487,7 +489,7 @@ class Renderer:
                     pygame.draw.circle(rl, (*theme.ACCENT_RK4, 240 if not e_is_primary else 155), (int(px), int(py)), 3)
                 vp.blit(rl, (0, 0))
 
-        # ── Penanda titik potong eksak Modul 3 (zero-crossing) ────────────────
+        # ── Penanda titik potong eksak Modul 3 (zero-crossing di langit bersih) ─
         root_map = {
             "Bis": (snap.bis_t, snap.bis_iters),
             "Sec": (snap.sec_t, snap.sec_iters),
@@ -497,18 +499,28 @@ class Renderer:
         if snap.cross_y is not None and rt_val is not None:
             cx, cy = self._to_local(snap.cross_x, snap.cross_y)
             c_col = theme.ACCENT_EULER if snap.cross_x == config.WALL_X else theme.ACCENT_RK4
-            pygame.draw.circle(vp, c_col, (int(cx), int(cy)), 8, 2)
-            pygame.draw.line(vp, theme.TEXT_PRIMARY, (int(cx) - 11, int(cy)), (int(cx) + 11, int(cy)), 1)
-            pygame.draw.line(vp, theme.TEXT_PRIMARY, (int(cx), int(cy) - 11), (int(cx), int(cy) + 11), 1)
-            tag_s = self.fonts.mono_sm.render(f"t*={rt_val:.3f}s ({active_root}:{rt_it} it)", True, theme.TEXT_PRIMARY)
-            tx = int(cx) - tag_s.get_width() - 104 if snap.cross_x == config.GOAL_X else int(cx) + 26
-            ty = max(56, min(ground_y - 36, int(cy) + 26))
-            tr = pygame.Rect(tx, ty, tag_s.get_width() + 14, 20)
-            link_x = tr.right if tx < cx else tr.left
-            pygame.draw.line(vp, (*c_col, 165), (link_x, tr.centery), (int(cx), int(cy)), 1)
-            pygame.draw.rect(vp, (10, 18, 34, 235), tr, border_radius=5)
-            pygame.draw.rect(vp, c_col, tr, width=1, border_radius=5)
-            vp.blit(tag_s, (tr.left + 7, tr.centery - tag_s.get_height() // 2))
+            pygame.draw.circle(vp, c_col, (int(cx), int(cy)), 7, 2)
+            pygame.draw.line(vp, theme.TEXT_PRIMARY, (int(cx) - 10, int(cy)), (int(cx) + 10, int(cy)), 1)
+            pygame.draw.line(vp, theme.TEXT_PRIMARY, (int(cx), int(cy) - 10), (int(cx), int(cy) + 10), 1)
+            tag_s = self.fonts.mono_sm.render(f"t* = {rt_val:.3f}s ({active_root}: {rt_it} it)", True, theme.TEXT_PRIMARY)
+            # Tempatkan callout di ruang langit kosong agar tidak pernah memotong badan kiper atau pagar
+            if snap.cross_x == config.GOAL_X:
+                anchor_x, anchor_y = self._to_local(14.5, 4.10)
+                tx = int(anchor_x - tag_s.get_width() // 2)
+                ty = int(anchor_y)
+            else:
+                anchor_x, anchor_y = self._to_local(12.2, 3.65)
+                tx = int(anchor_x)
+                ty = int(anchor_y)
+            tr = pygame.Rect(tx, max(48, ty), tag_s.get_width() + 16, 22)
+            link_x = tr.right - 12 if tr.centerx < cx else tr.left + 12
+            link_y = tr.bottom
+            ll = pygame.Surface((w, h), pygame.SRCALPHA)
+            _draw_dashed_line(ll, (*c_col, 150), (link_x, link_y), (cx, cy), dash=4, gap=4, width=1)
+            vp.blit(ll, (0, 0))
+            pygame.draw.rect(vp, (10, 18, 34, 240), tr, border_radius=6)
+            pygame.draw.rect(vp, c_col, tr, width=1, border_radius=6)
+            vp.blit(tag_s, (tr.left + 8, tr.centery - tag_s.get_height() // 2))
 
         # ── Jejak komet bola saat meluncur + bola detail ─────────────────────
         if len(ball_trail) >= 2:
@@ -539,7 +551,7 @@ class Renderer:
 
         # ── Layar Hasil Akhir (saat kuota 5 habis di Mode Normal) ────────────
         if session_over:
-            self._draw_session_summary(vp, score, session_stats)
+            self._draw_session_summary(vp, score, session_stats, btn_modal_replay, btn_modal_free)
 
         note_s = self.fonts.micro.render("Skala Y diperbesar untuk kejelasan galat (lihat sumbu 1m–5m)", True, theme.TEXT_SECONDARY)
         vp.blit(note_s, (w - note_s.get_width() - 14, h - 18))
@@ -619,8 +631,11 @@ class Renderer:
             (ex - ux * 8 + uy * 4, ey - uy * 8 - ux * 4),
         ]
         pygame.draw.polygon(vp, theme.ACCENT_RK4, head_pts)
-        th_lbl = self.fonts.micro_b.render(f"{snap.theta_deg:.1f}°", True, theme.ACCENT_RK4)
-        vp.blit(th_lbl, (int(bx) + 44, int(by) - 18))
+        th_lbl = self.fonts.mono_sm.render(f"{snap.theta_deg:.1f}°", True, theme.ACCENT_RK4)
+        pill_r = pygame.Rect(int(bx) + 38, int(by) - 13, th_lbl.get_width() + 10, 18)
+        pygame.draw.rect(vp, (9, 17, 32), pill_r, border_radius=5)
+        pygame.draw.rect(vp, (22, 110, 130), pill_r, width=1, border_radius=5)
+        vp.blit(th_lbl, (pill_r.left + 5, pill_r.centery - th_lbl.get_height() // 2))
 
     def _draw_mc_heatmap(self, vp: pygame.Surface, mc: MonteCarloResult) -> None:
         if not mc.goal_ys:
@@ -693,7 +708,7 @@ class Renderer:
         pygame.draw.circle(vp, (255, 255, 255), (int(gx), int(gy_bar)), 3)
 
         lbl = self.fonts.micro_b.render("Mistar 2,44 m", True, theme.TEXT_PRIMARY)
-        vp.blit(lbl, (int(gx) + 2, int(gy_bar) - 18))
+        vp.blit(lbl, (int(gx) + 8, int(gy_bar) - 24))
         t_lbl = self.fonts.micro_b.render("Top Bins", True, (110, 231, 183))
         vp.blit(t_lbl, (int(gx_back_bot) + 5, int((tb_top + tb_bot) // 2 - t_lbl.get_height() // 2)))
 
@@ -771,22 +786,25 @@ class Renderer:
             pygame.draw.circle(vp, (251, 191, 36), (int(px), int(py)), 5, 2)
             pygame.draw.circle(vp, (15, 23, 42), (int(px), int(py)), 2)
 
-        # Garis tren regresi Linear vs Orde 2
+        # Garis tren regresi Linear vs Orde 2 (berhenti rapi sebelum badan kiper)
         pred_y = snap.lin_pred_y if active_reg == "Linear" else snap.quad_pred_y
         reg_col = theme.ACCENT_EULER if active_reg == "Linear" else theme.ACCENT_GOAL
         curve_pts = []
-        for k in range(32):
-            xw = config.GOAL_X * (k / 31.0)
+        x_stop = config.GOALKEEPER_X - 0.55
+        for k in range(30):
+            xw = x_stop * (k / 29.0)
             yw = (
                 snap.lin_coeffs[0] + snap.lin_coeffs[1] * xw
                 if active_reg == "Linear"
                 else snap.quad_coeffs[0] + snap.quad_coeffs[1] * xw + snap.quad_coeffs[2] * xw * xw
             )
             px, py = self._to_local(xw, yw)
-            if -8 <= py <= ground_y + 8:
+            if 44 <= py <= ground_y + 4:
                 curve_pts.append((px, py))
         if len(curve_pts) >= 2:
-            _draw_dashed_polyline(vp, (*reg_col, 145), curve_pts, dash=4, gap=6, width=2)
+            rl_reg = pygame.Surface(vp.get_size(), pygame.SRCALPHA)
+            _draw_dashed_polyline(rl_reg, (*reg_col, 130), curve_pts, dash=4, gap=6, width=2)
+            vp.blit(rl_reg, (0, 0))
 
         # Kiper AI di x = 19,2 m (melompat menuju keeper_cur_y dengan proporsi manusiawi)
         gk_x, _ = self._to_local(config.GOALKEEPER_X, 0.0)
@@ -857,11 +875,11 @@ class Renderer:
 
         # Label peringatan bila prediksi Linear melambung keluar jangkauan mistar
         if pred_y > 3.2:
-            lbl = self.fonts.micro_b.render(f"↑ ŷ {active_reg}: {pred_y:.2f} m (meleset!)", True, theme.ACCENT_EULER)
-            box = pygame.Rect(int(gk_x) - lbl.get_width() - 14, 52, lbl.get_width() + 14, 20)
+            lbl = self.fonts.micro_b.render(f"[!] ŷ {active_reg}: {pred_y:.2f} m (meleset!)", True, theme.ACCENT_EULER)
+            box = pygame.Rect(int(gk_x) - lbl.get_width() - 22, 62, lbl.get_width() + 16, 22)
             pygame.draw.rect(vp, (44, 14, 24), box, border_radius=6)
             pygame.draw.rect(vp, theme.ACCENT_EULER, box, width=1, border_radius=6)
-            vp.blit(lbl, (box.left + 7, box.centery - lbl.get_height() // 2))
+            vp.blit(lbl, (box.left + 8, box.centery - lbl.get_height() // 2))
 
     def _draw_ball(
         self,
@@ -987,31 +1005,53 @@ class Renderer:
         surf.blit(ss, (bw // 2 - ss.get_width() // 2, 39))
         vp.blit(surf, (vp.get_width() // 2 - bw // 2, 54))
 
-    def _draw_session_summary(self, vp: pygame.Surface, score: int, stats: dict) -> None:
+    def _draw_session_summary(
+        self,
+        vp: pygame.Surface,
+        score: int,
+        stats: dict,
+        btn_modal_replay: Button | None = None,
+        btn_modal_free: Button | None = None,
+    ) -> None:
         overlay = pygame.Surface(vp.get_size(), pygame.SRCALPHA)
-        overlay.fill((6, 11, 22, 195))
+        overlay.fill((6, 11, 22, 198))
         vp.blit(overlay, (0, 0))
-        cw, ch = 410, 230
+        cw, ch = 430, 250
         rect = pygame.Rect(vp.get_width() // 2 - cw // 2, vp.get_height() // 2 - ch // 2, cw, ch)
         draw_card(vp, rect, fill=theme.PANEL_BG, border=theme.ACCENT_RK4, radius=14, border_w=2)
         t = self.fonts.banner.render("SESI SELESAI!", True, theme.ACCENT_RK4)
-        vp.blit(t, (rect.centerx - t.get_width() // 2, rect.top + 18))
+        vp.blit(t, (rect.centerx - t.get_width() // 2, rect.top + 20))
         s = self.fonts.title.render(f"Total Skor: {score} poin", True, theme.ACCENT_GOAL)
-        vp.blit(s, (rect.centerx - s.get_width() // 2, rect.top + 56))
+        vp.blit(s, (rect.centerx - s.get_width() // 2, rect.top + 58))
         lines = [
             f"Gol: {stats['goals']}   •   Top Bins: {stats['top_bins']}",
             f"Ditepis Kiper: {stats['saves']}   •   Kena Pagar: {stats['walls']}   •   Miss: {stats['misses']}",
-            "Tekan [R] untuk bermain ulang atau ganti ke Mode Bebas.",
         ]
         for i, ln in enumerate(lines):
-            ls = self.fonts.body.render(ln, True, theme.TEXT_PRIMARY if i < 2 else theme.ACCENT_AMBER)
-            vp.blit(ls, (rect.centerx - ls.get_width() // 2, rect.top + 96 + i * 32))
+            ls = self.fonts.body.render(ln, True, theme.TEXT_PRIMARY)
+            vp.blit(ls, (rect.centerx - ls.get_width() // 2, rect.top + 100 + i * 28))
+
+        if btn_modal_replay and btn_modal_free:
+            # Konversi rect layar tombol modal ke koordinat lokal viewport agar draw & hover sinkron
+            mx, my = pygame.mouse.get_pos()
+            for btn in (btn_modal_replay, btn_modal_free):
+                lr = btn.rect.move(-theme.VIEWPORT_RECT.left, -theme.VIEWPORT_RECT.top)
+                hovered = btn.rect.collidepoint((mx, my))
+                bg = btn.accent_hover if hovered else btn.fill
+                pygame.draw.rect(vp, bg, lr, border_radius=btn.radius)
+                pygame.draw.rect(vp, btn.border, lr, width=1, border_radius=btn.radius)
+                ts = self.fonts.small_b.render(btn.text, True, btn.text_color)
+                vp.blit(ts, (lr.centerx - ts.get_width() // 2, lr.centery - ts.get_height() // 2))
+        else:
+            ls = self.fonts.small.render("Tekan [R] untuk bermain ulang atau [M] Mode Bebas.", True, theme.ACCENT_AMBER)
+            vp.blit(ls, (rect.centerx - ls.get_width() // 2, rect.bottom - 44))
 
     def _draw_telemetry_strip(
         self,
         screen: pygame.Surface,
         snap: PreviewSnapshot,
         mc: MonteCarloResult,
+        mc_stale: bool,
         active_pdb: str,
         active_root: str,
         active_diff: str,
@@ -1044,27 +1084,27 @@ class Renderer:
         y_act_s = f"{y_act:.3f} m" if y_act is not None else "—"
         y_cmp_s = f"{y_cmp:.3f} m" if y_cmp is not None else "—"
         val_surf = self.fonts.mono_lg.render(y_act_s, True, theme.TEXT_PRIMARY)
-        screen.blit(val_surf, (c1.left + 14, c1.top + 27))
-        screen.blit(self.fonts.micro.render(f"y_goal ({active_pdb})", True, theme.TEXT_MUTED), (c1.left + 14 + val_surf.get_width() + 7, c1.top + 34))
+        screen.blit(val_surf, (c1.left + 13, c1.top + 28))
+        screen.blit(self.fonts.micro.render(f"y_goal ({active_pdb})", True, theme.TEXT_MUTED), (c1.left + 13 + val_surf.get_width() + 6, c1.top + 35))
         cmp_col = theme.ACCENT_RK4 if active_pdb == "Euler" else theme.ACCENT_EULER
-        cmp_txt = f"{cmp_lbl}: {y_cmp_s}  (Δ {err_eul:.2f} m)" if err_eul is not None else f"{cmp_lbl}: {y_cmp_s}"
-        screen.blit(self.fonts.mono_sm.render(cmp_txt, True, cmp_col), (c1.left + 14, c1.top + 58))
+        cmp_txt = f"{cmp_lbl}: {y_cmp_s} (Δ {err_eul:.2f}m)" if err_eul is not None else f"{cmp_lbl}: {y_cmp_s}"
+        screen.blit(self.fonts.mono_sm.render(cmp_txt, True, cmp_col), (c1.left + 13, c1.top + 60))
         rmap = {"Bis": (snap.bis_t, snap.bis_iters, snap.bis_res), "Sec": (snap.sec_t, snap.sec_iters, snap.sec_res), "Newt": (snap.newt_t, snap.newt_iters, snap.newt_res)}
         rt, rit, rres = rmap[active_root]
-        screen.blit(self.fonts.mono_sm.render(f"t*={rt:.4f}s | {active_root}: {rit} it" if rt else "t*: —", True, theme.TEXT_SECONDARY), (c1.left + 14, c1.top + 77))
-        screen.blit(self.fonts.mono_sm.render(f"|f(τ*)| = {rres:.2e} m" if rt else "Tidak melewati target", True, theme.TEXT_MUTED), (c1.left + 14, c1.top + 96))
+        screen.blit(self.fonts.mono_sm.render(f"t*={rt:.4f}s | {active_root}: {rit} it" if rt else "t*: —", True, theme.TEXT_SECONDARY), (c1.left + 13, c1.top + 81))
+        screen.blit(self.fonts.mono_sm.render(f"|f(τ*)| = {rres:.2e} m" if rt else "Tidak melewati target", True, theme.TEXT_MUTED), (c1.left + 13, c1.top + 102))
 
         # Card 2: M6 (menampilkan laju + galat eksplisit terhadap kecepatan RK4!)
         c2 = card_base(1, theme.ACCENT_SKY, f"M6 TURUNAN • {active_diff.upper()}")
         spd_show = snap.speed_kmh_fwd if active_diff == "Maju" else snap.speed_kmh_ctr
         err_show = snap.err_kmh_fwd if active_diff == "Maju" else snap.err_kmh_ctr
         s_val = self.fonts.mono_lg.render(f"{spd_show:.2f}", True, theme.TEXT_PRIMARY)
-        screen.blit(s_val, (c2.left + 14, c2.top + 27))
-        screen.blit(self.fonts.micro.render("km/jam", True, theme.TEXT_MUTED), (c2.left + 14 + s_val.get_width() + 6, c2.top + 34))
+        screen.blit(s_val, (c2.left + 13, c2.top + 28))
+        screen.blit(self.fonts.micro.render("km/jam", True, theme.TEXT_MUTED), (c2.left + 13 + s_val.get_width() + 6, c2.top + 35))
         err_col = theme.ACCENT_EULER if active_diff == "Maju" else theme.ACCENT_GOAL
-        screen.blit(self.fonts.mono_sm.render(f"Galat vs RK4: {err_show:.3f} km/j", True, err_col), (c2.left + 14, c2.top + 58))
-        screen.blit(self.fonts.mono_sm.render(f"Laju gawang: {snap.speed_kmh_goal:.1f} km/j", True, theme.TEXT_SECONDARY), (c2.left + 14, c2.top + 77))
-        screen.blit(self.fonts.mono_sm.render(f"Sudut datang α: {snap.angle_deg_goal:+.1f}°", True, theme.TEXT_MUTED), (c2.left + 14, c2.top + 96))
+        screen.blit(self.fonts.mono_sm.render(f"Galat vs RK4: {err_show:.3f} km/j", True, err_col), (c2.left + 13, c2.top + 60))
+        screen.blit(self.fonts.mono_sm.render(f"Laju gawang: {snap.speed_kmh_goal:.1f} km/j", True, theme.TEXT_SECONDARY), (c2.left + 13, c2.top + 81))
+        screen.blit(self.fonts.mono_sm.render(f"Sudut datang α: {snap.angle_deg_goal:+.1f}°", True, theme.TEXT_MUTED), (c2.left + 13, c2.top + 102))
 
         # Card 3: M8 (AI Kiper)
         c3_col = theme.ACCENT_EULER if active_reg == "Linear" else theme.ACCENT_GOAL
@@ -1073,21 +1113,22 @@ class Renderer:
         r2_show = snap.lin_r2 if active_reg == "Linear" else snap.quad_r2
         rmse_show = snap.lin_rmse if active_reg == "Linear" else snap.quad_rmse
         p_val = self.fonts.mono_lg.render(f"{pred_show:.2f} m", True, c3_col)
-        screen.blit(p_val, (c3.left + 14, c3.top + 27))
-        screen.blit(self.fonts.micro.render("ŷ(20m)", True, theme.TEXT_MUTED), (c3.left + 14 + p_val.get_width() + 7, c3.top + 34))
-        screen.blit(self.fonts.mono_sm.render(f"RMSE: {rmse_show:.3f} m  R²: {r2_show:.3f}", True, theme.TEXT_SECONDARY), (c3.left + 14, c3.top + 58))
+        screen.blit(p_val, (c3.left + 13, c3.top + 28))
+        screen.blit(self.fonts.micro.render("ŷ(20m)", True, theme.TEXT_MUTED), (c3.left + 13 + p_val.get_width() + 6, c3.top + 35))
+        screen.blit(self.fonts.mono_sm.render(f"RMSE: {rmse_show:.3f}  R²: {r2_show:.3f}", True, theme.TEXT_SECONDARY), (c3.left + 13, c3.top + 60))
         diff_gk = abs(pred_show - snap.rk4_goal_y) if snap.rk4_goal_y is not None else None
-        screen.blit(self.fonts.mono_sm.render(f"Selisih gawang: {diff_gk:.2f} m" if diff_gk is not None else "Selisih: —", True, theme.TEXT_SECONDARY), (c3.left + 14, c3.top + 77))
-        screen.blit(self.fonts.mono_sm.render(f"10 sensor (σ=0,04 • seed={snap.radar_seed})", True, theme.TEXT_MUTED), (c3.left + 14, c3.top + 96))
+        screen.blit(self.fonts.mono_sm.render(f"Selisih gawang: {diff_gk:.2f} m" if diff_gk is not None else "Selisih: —", True, theme.TEXT_SECONDARY), (c3.left + 13, c3.top + 81))
+        screen.blit(self.fonts.mono_sm.render(f"10 sensor (σ=0,04 • s={snap.radar_seed})", True, theme.TEXT_MUTED), (c3.left + 13, c3.top + 102))
 
         # Card 4: M9 (Monte Carlo)
-        c4 = card_base(3, theme.ACCENT_AMBER, "M9 MONTE CARLO xG")
-        x_val = self.fonts.mono_lg.render(f"{mc.xg * 100:.1f}%", True, theme.ACCENT_AMBER)
-        screen.blit(x_val, (c4.left + 14, c4.top + 27))
-        screen.blit(self.fonts.mono_sm.render(f"± {mc.std_error * 100:.1f}% SE", True, theme.TEXT_SECONDARY), (c4.left + 14 + x_val.get_width() + 7, c4.top + 33))
-        screen.blit(self.fonts.mono_sm.render(f"N={mc.n_samples} • seed={mc.seed} • {mc.elapsed_ms:.0f} ms", True, theme.TEXT_MUTED), (c4.left + 14, c4.top + 58))
-        screen.blit(self.fonts.mono_sm.render(f"Gol:{mc.goals}  Pagar:{mc.wall_hits}  Miss:{mc.misses}", True, theme.TEXT_SECONDARY), (c4.left + 14, c4.top + 77))
-        bar_r = pygame.Rect(c4.left + 14, c4.top + 100, c4.width - 28, 10)
+        c4_hdr = "M9 xG (TEKAN [X] UPDATE)" if mc_stale else "M9 MONTE CARLO xG"
+        c4 = card_base(3, theme.ACCENT_AMBER, c4_hdr)
+        x_val = self.fonts.mono_lg.render(f"{mc.xg * 100:.1f}%", True, theme.TEXT_MUTED if mc_stale else theme.ACCENT_AMBER)
+        screen.blit(x_val, (c4.left + 13, c4.top + 28))
+        screen.blit(self.fonts.mono_sm.render(f"± {mc.std_error * 100:.1f}% SE", True, theme.TEXT_SECONDARY), (c4.left + 13 + x_val.get_width() + 6, c4.top + 35))
+        screen.blit(self.fonts.mono_sm.render(f"N={mc.n_samples} • seed={mc.seed} • {mc.elapsed_ms:.0f} ms", True, theme.TEXT_MUTED), (c4.left + 13, c4.top + 60))
+        screen.blit(self.fonts.mono_sm.render(f"Gol:{mc.goals} Pagar:{mc.wall_hits} Miss:{mc.misses}", True, theme.TEXT_SECONDARY), (c4.left + 13, c4.top + 81))
+        bar_r = pygame.Rect(c4.left + 13, c4.top + 106, c4.width - 26, 10)
         pygame.draw.rect(screen, (30, 44, 68), bar_r, border_radius=5)
         tot = max(1, mc.n_samples)
         gw = int(bar_r.width * (mc.goals / tot))
@@ -1100,9 +1141,9 @@ class Renderer:
         if mw > 0:
             pygame.draw.rect(screen, theme.ACCENT_EULER, (bar_r.left + gw + ww, bar_r.top, mw, bar_r.height), border_radius=4)
 
-        hint = "[Panah] Daya & Sudut  [Q/E] Spin  •  [Spasi] Tendang  [X] xG%  [C] Coach  [A] Salin  [G] Ghost  [S] Seed  [L] Log JSON"
+        hint = "[Panah] Daya/Sudut  [Q/E] Spin  •  [Spasi] Tendang  [X] xG%  [C] Coach  [A] Salin  [G] Ghost  [V] Suara  [L] Log"
         hs = self.fonts.micro.render(hint, True, theme.TEXT_MUTED)
-        screen.blit(hs, (rect.centerx - hs.get_width() // 2, rect.bottom - 17))
+        screen.blit(hs, (rect.centerx - hs.get_width() // 2, rect.bottom - 18))
 
     def _draw_sidebar(
         self,
@@ -1132,18 +1173,18 @@ class Renderer:
         sliders[1].draw(screen, self.fonts)
         sliders[2].draw(screen, self.fonts, extra_tag=f"({spin_tag})")
 
-        div1_y = sb.top + 234
+        div1_y = sb.top + 224
         pygame.draw.line(screen, theme.PANEL_BORDER, (sb.left + 18, div1_y), (sb.right - 18, div1_y), 1)
-        screen.blit(self.fonts.micro_b.render("KONFIGURASI METODE (A vs B)", True, theme.TEXT_MUTED), (sb.left + 18, div1_y + 9))
+        screen.blit(self.fonts.micro_b.render("KONFIGURASI METODE (A vs B)", True, theme.TEXT_MUTED), (sb.left + 18, div1_y + 10))
 
         for tg in toggles:
             tg.draw(screen, self.fonts)
 
-        div2_y = sb.top + 474
+        div2_y = sb.top + 462
         pygame.draw.line(screen, theme.PANEL_BORDER, (sb.left + 18, div2_y), (sb.right - 18, div2_y), 1)
 
         # Panel status AI Coach + tombol Salin ke Tendangan (sesuai proposal 3.1.6)
-        note_box = pygame.Rect(sb.left + 18, div2_y + 10, sb.width - 36, 44)
+        note_box = pygame.Rect(sb.left + 18, div2_y + 10, sb.width - 36, 50)
         pygame.draw.rect(screen, theme.PANEL_CARD, note_box, border_radius=8)
         pygame.draw.rect(screen, theme.ACCENT_AMBER if coach_sugg else theme.PANEL_BORDER, note_box, width=1, border_radius=8)
         if coach_sugg:
@@ -1157,14 +1198,14 @@ class Renderer:
                 True,
                 theme.TEXT_SECONDARY,
             )
-            screen.blit(l1, (note_box.left + 10, note_box.top + 6))
-            screen.blit(l2, (note_box.left + 10, note_box.top + 24))
+            screen.blit(l1, (note_box.left + 10, note_box.top + 8))
+            screen.blit(l2, (note_box.left + 10, note_box.top + 28))
             btn_apply_coach.draw(screen, self.fonts)
         else:
-            l1 = self.fonts.micro.render("Klik [C] AI Coach untuk mencari (θ*, s*)", True, theme.TEXT_SECONDARY)
+            l1 = self.fonts.small.render("Klik [C] AI Coach untuk saran (θ*, s*)", True, theme.TEXT_SECONDARY)
             l2 = self.fonts.micro.render("Bandingkan GD / Newton / Simulated Annealing", True, theme.TEXT_MUTED)
-            screen.blit(l1, (note_box.centerx - l1.get_width() // 2, note_box.top + 7))
-            screen.blit(l2, (note_box.centerx - l2.get_width() // 2, note_box.top + 24))
+            screen.blit(l1, (note_box.centerx - l1.get_width() // 2, note_box.top + 8))
+            screen.blit(l2, (note_box.centerx - l2.get_width() // 2, note_box.top + 28))
 
         btn_xg.draw(screen, self.fonts)
         btn_coach.draw(screen, self.fonts)
@@ -1172,6 +1213,7 @@ class Renderer:
         btn_shot.draw(screen, self.fonts)
         btn_reset.draw(screen, self.fonts)
 
+        ft_box = pygame.Rect(sb.left + 18, sb.top + 668, sb.width - 36, 20)
         ft_txt = toast if toast else "6 Solver Numerik Aktif  •  Curve Strike 2D"
         ft = self.fonts.micro.render(ft_txt, True, theme.ACCENT_GOAL if toast else theme.TEXT_MUTED)
-        screen.blit(ft, (sb.centerx - ft.get_width() // 2, sb.bottom - 18))
+        screen.blit(ft, (ft_box.centerx - ft.get_width() // 2, ft_box.centery - ft.get_height() // 2))

@@ -22,6 +22,8 @@ def draw_card(
 
 
 class Slider:
+    """Slider presisi dengan rentang nilai sejajar label agar vertikal tetap lega."""
+
     def __init__(
         self,
         label: str,
@@ -47,7 +49,7 @@ class Slider:
 
     @property
     def track_rect(self) -> pygame.Rect:
-        return pygame.Rect(self.rect.left, self.rect.top + 28, self.rect.width, 6)
+        return pygame.Rect(self.rect.left, self.rect.top + 26, self.rect.width, 6)
 
     def nudge(self, delta: float) -> bool:
         nv = round((self.value + delta) / self.step) * self.step
@@ -69,7 +71,7 @@ class Slider:
         return False
 
     def handle_event(self, event: pygame.event.Event) -> bool:
-        hit = self.track_rect.inflate(14, 24)
+        hit = self.track_rect.inflate(14, 22)
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and hit.collidepoint(event.pos):
             self.dragging = True
             return self._set_from_x(event.pos[0])
@@ -80,17 +82,23 @@ class Slider:
         return False
 
     def draw(self, surf: pygame.Surface, fonts: theme.FontPack, extra_tag: str = "") -> None:
-        lbl = fonts.body.render(self.label, True, theme.TEXT_PRIMARY)
+        lbl = fonts.small_b.render(self.label, True, theme.TEXT_PRIMARY)
         surf.blit(lbl, (self.rect.left, self.rect.top))
+
+        # Rentang min–max diletakkan rapi di samping label agar tidak menumpuk ke slider bawah
+        lo_txt = f"{self.min_val:.0f}"
+        hi_txt = f"{self.max_val:+.0f}" if self.fmt.startswith("+") else f"{self.max_val:.0f}"
+        rng_s = fonts.micro.render(f"({lo_txt}–{hi_txt})", True, theme.TEXT_MUTED)
+        surf.blit(rng_s, (self.rect.left + lbl.get_width() + 6, self.rect.top + 1))
 
         val_str = f"{self.value:{self.fmt}}{self.unit}" if self.unit == "°" else f"{self.value:{self.fmt}} {self.unit}"
         if extra_tag:
             val_str = f"{val_str} {extra_tag}"
         val_s = fonts.mono_b.render(val_str, True, self.accent)
-        surf.blit(val_s, (self.rect.right - val_s.get_width(), self.rect.top))
+        surf.blit(val_s, (self.rect.right - val_s.get_width(), self.rect.top - 1))
 
         tr = self.track_rect
-        pygame.draw.rect(surf, (30, 44, 68), tr, border_radius=3)
+        pygame.draw.rect(surf, (30, 46, 72), tr, border_radius=3)
 
         frac = (self.value - self.min_val) / (self.max_val - self.min_val)
         fill_w = max(6, int(tr.width * frac))
@@ -103,11 +111,6 @@ class Slider:
         pygame.draw.circle(surf, self.accent, (kx, ky), r_knob - 2)
         pygame.draw.circle(surf, (13, 21, 38), (kx, ky), 2)
 
-        mn_s = fonts.micro.render(f"{self.min_val:{self.fmt}}", True, theme.TEXT_MUTED)
-        mx_s = fonts.micro.render(f"{self.max_val:{self.fmt}}", True, theme.TEXT_MUTED)
-        surf.blit(mn_s, (tr.left, tr.bottom + 4))
-        surf.blit(mx_s, (tr.right - mx_s.get_width(), tr.bottom + 4))
-
 
 class ToggleGroup:
     def __init__(
@@ -117,7 +120,7 @@ class ToggleGroup:
         active_idx: int,
         rect: pygame.Rect,
         accent: tuple[int, int, int],
-        label_w: int = 104,
+        label_w: int = 112,
     ) -> None:
         self.label = label
         self.options = options
@@ -158,16 +161,16 @@ class ToggleGroup:
             hovered = r.collidepoint((mx, my))
             if is_act:
                 bg = (
-                    min(255, self.accent[0] // 3 + 12),
-                    min(255, self.accent[1] // 3 + 18),
-                    min(255, self.accent[2] // 3 + 26),
+                    min(255, self.accent[0] // 3 + 14),
+                    min(255, self.accent[1] // 3 + 20),
+                    min(255, self.accent[2] // 3 + 28),
                 )
                 bd = self.accent
                 tc = (255, 255, 255)
                 fnt = fonts.small_b
             else:
                 bg = theme.PANEL_HOVER if hovered else theme.PANEL_CARD
-                bd = (52, 74, 110) if hovered else theme.PANEL_BORDER
+                bd = (58, 82, 120) if hovered else theme.PANEL_BORDER
                 tc = theme.TEXT_PRIMARY if hovered else theme.TEXT_SECONDARY
                 fnt = fonts.small
             pygame.draw.rect(surf, bg, r, border_radius=6)
