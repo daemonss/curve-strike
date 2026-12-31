@@ -9,8 +9,9 @@ import pygame
 
 import config
 from engine import theme
-from engine.preview_data import CoachSuggestion, MCSnapshot, PreviewSnapshot
+from engine.simulation import CoachSuggestion, PreviewSnapshot, classify_outcome
 from engine.ui import Button, Slider, ToggleGroup, draw_card
+from solvers.contracts import MonteCarloResult
 
 
 def _draw_dashed_line(
@@ -235,7 +236,7 @@ class Renderer:
         self,
         screen: pygame.Surface,
         snap: PreviewSnapshot,
-        mc: MCSnapshot,
+        mc: MonteCarloResult,
         *,
         active_pdb: str,
         active_root: str,
@@ -329,7 +330,7 @@ class Renderer:
     def _draw_topbar(
         self,
         screen: pygame.Surface,
-        mc: MCSnapshot,
+        mc: MonteCarloResult,
         score: int,
         quota_left: int,
         exp_mode: bool,
@@ -380,7 +381,7 @@ class Renderer:
         self,
         screen: pygame.Surface,
         snap: PreviewSnapshot,
-        mc: MCSnapshot,
+        mc: MonteCarloResult,
         *,
         active_pdb: str,
         active_root: str,
@@ -621,7 +622,7 @@ class Renderer:
         th_lbl = self.fonts.micro_b.render(f"{snap.theta_deg:.1f}°", True, theme.ACCENT_RK4)
         vp.blit(th_lbl, (int(bx) + 44, int(by) - 18))
 
-    def _draw_mc_heatmap(self, vp: pygame.Surface, mc: MCSnapshot) -> None:
+    def _draw_mc_heatmap(self, vp: pygame.Surface, mc: MonteCarloResult) -> None:
         if not mc.goal_ys:
             return
         bins = 22
@@ -949,10 +950,8 @@ class Renderer:
     def _draw_outcome_badge(self, vp: pygame.Surface, snap: PreviewSnapshot, active_pdb: str, active_reg: str) -> None:
         pred_gk = snap.lin_pred_y if active_reg == "Linear" else snap.quad_pred_y
         if active_pdb == "Euler":
-            from engine.preview_data import classify_outcome
             out = classify_outcome(snap.euler_wall_y, snap.euler_goal_y, snap.euler_gk_y, pred_gk, snap.speed_kmh_goal)
         else:
-            from engine.preview_data import classify_outcome
             out = classify_outcome(snap.rk4_wall_y, snap.rk4_goal_y, snap.rk4_gk_y, pred_gk, snap.speed_kmh_goal)
 
         is_goal = "GOL" in out
@@ -1012,7 +1011,7 @@ class Renderer:
         self,
         screen: pygame.Surface,
         snap: PreviewSnapshot,
-        mc: MCSnapshot,
+        mc: MonteCarloResult,
         active_pdb: str,
         active_root: str,
         active_diff: str,
@@ -1085,7 +1084,7 @@ class Renderer:
         c4 = card_base(3, theme.ACCENT_AMBER, "M9 MONTE CARLO xG")
         x_val = self.fonts.mono_lg.render(f"{mc.xg * 100:.1f}%", True, theme.ACCENT_AMBER)
         screen.blit(x_val, (c4.left + 14, c4.top + 27))
-        screen.blit(self.fonts.mono_sm.render(f"± {mc.se * 100:.1f}% SE", True, theme.TEXT_SECONDARY), (c4.left + 14 + x_val.get_width() + 7, c4.top + 33))
+        screen.blit(self.fonts.mono_sm.render(f"± {mc.std_error * 100:.1f}% SE", True, theme.TEXT_SECONDARY), (c4.left + 14 + x_val.get_width() + 7, c4.top + 33))
         screen.blit(self.fonts.mono_sm.render(f"N={mc.n_samples} • seed={mc.seed} • {mc.elapsed_ms:.0f} ms", True, theme.TEXT_MUTED), (c4.left + 14, c4.top + 58))
         screen.blit(self.fonts.mono_sm.render(f"Gol:{mc.goals}  Pagar:{mc.wall_hits}  Miss:{mc.misses}", True, theme.TEXT_SECONDARY), (c4.left + 14, c4.top + 77))
         bar_r = pygame.Rect(c4.left + 14, c4.top + 100, c4.width - 28, 10)
@@ -1173,6 +1172,6 @@ class Renderer:
         btn_shot.draw(screen, self.fonts)
         btn_reset.draw(screen, self.fonts)
 
-        ft_txt = toast if toast else "Prototipe UI  •  branch: feat/ui-prototype"
+        ft_txt = toast if toast else "6 Solver Numerik Aktif  •  Curve Strike 2D"
         ft = self.fonts.micro.render(ft_txt, True, theme.ACCENT_GOAL if toast else theme.TEXT_MUTED)
         screen.blit(ft, (sb.centerx - ft.get_width() // 2, sb.bottom - 18))
