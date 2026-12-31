@@ -1,0 +1,296 @@
+{
+  "modul3": {
+    "fixed_params": {
+      "v0": 26.0,
+      "theta_deg": 20.0,
+      "spin": 15.0,
+      "dt": 0.05,
+      "tol_t": 1e-06,
+      "tol_f": 0.0001,
+      "target_x": 20.0
+    },
+    "reference": {
+      "method": "RK4 dt=0.001 s",
+      "t_goal_s": 0.931688
+    },
+    "A_bisection": {
+      "t_star_s": 0.931689,
+      "iterations": 16,
+      "residual_m": 1.2898033542541043e-05,
+      "abs_error_t_s": 6.885716364868344e-07
+    },
+    "B_secant": {
+      "t_star_s": 0.931688,
+      "iterations": 3,
+      "residual_m": 5.1745274731729296e-11,
+      "abs_error_t_s": 1.4249885715855726e-09
+    },
+    "C_newton": {
+      "t_star_s": 0.931688,
+      "iterations": 3,
+      "residual_m": 0.0,
+      "abs_error_t_s": 1.4222317767931258e-09
+    }
+  },
+  "modul6": {
+    "fixed_params": {
+      "v0": 26.0,
+      "theta_deg": 20.0,
+      "spin": 15.0,
+      "dt": 0.05,
+      "eval_time_s": 0.5,
+      "keeper_max_save_kmh": 67.5
+    },
+    "manual_poly_ref": {
+      "exact": 5.0,
+      "beda_maju": 5.32,
+      "beda_pusat": 5.02
+    },
+    "reference_rk4_speed_kmh": 76.4986,
+    "A_beda_maju": {
+      "speed_kmh": 75.8995,
+      "abs_error_kmh": 0.5991
+    },
+    "B_beda_pusat": {
+      "speed_kmh": 76.5015,
+      "abs_error_kmh": 0.0029
+    },
+    "goal_arrival_beda_mundur": {
+      "speed_kmh": 69.1029,
+      "angle_deg": -11.54,
+      "beats_keeper_threshold": true
+    }
+  },
+  "modul7": {
+    "fixed_params": {
+      "v0": 26.0,
+      "theta_deg": 20.0,
+      "spin": 15.0,
+      "dt": 0.05,
+      "g": 9.81,
+      "kd": 0.013537,
+      "km": 0.01
+    },
+    "analytical_no_drag_1s": {
+      "x_m": 17.3205,
+      "y_m": 5.095,
+      "exact_x_m": 17.3205,
+      "exact_y_m": 5.095
+    },
+    "reference_rk4_fine": {
+      "dt": 0.001,
+      "wall_y_m": 2.4082,
+      "goal_y_m": 2.0744
+    },
+    "A_euler": {
+      "wall_y_m": 2.5364,
+      "goal_y_m": 2.3577,
+      "abs_error_goal_y_m": 0.2833,
+      "outcome": "KENA MISTAR"
+    },
+    "B_rk4": {
+      "wall_y_m": 2.407,
+      "goal_y_m": 2.0744,
+      "abs_error_goal_y_m": 0.0,
+      "outcome": "GOL \u2022 TOP BINS"
+    }
+  },
+  "modul8": {
+    "fixed_params": {
+      "v0": 25.0,
+      "theta_deg": 20.0,
+      "spin": 20.0,
+      "sensor_count": 10,
+      "sensor_sigma_m": 0.04,
+      "radar_seed": 42
+    },
+    "lagrange_5pt_max_error_m": 0.000562,
+    "reference_rk4": {
+      "goal_y_20m": 1.2498,
+      "keeper_y_19_2m": 1.4703,
+      "arrival_speed_kmh": 67.46
+    },
+    "A_linear": {
+      "coeffs": [
+        0.322756,
+        0.220413
+      ],
+      "rmse_m": 0.1301,
+      "r2": 0.9667,
+      "y_pred_goal_m": 4.731,
+      "abs_error_m": 3.4812,
+      "outcome": "GOL"
+    },
+    "B_quadratic": {
+      "coeffs": [
+        0.108135,
+        0.364589,
+        -0.014413
+      ],
+      "rmse_m": 0.0207,
+      "r2": 0.9992,
+      "y_pred_goal_m": 1.6346,
+      "abs_error_m": 0.3848,
+      "outcome": "DITEPIS KIPER"
+    }
+  },
+  "modul9": {
+    "fixed_params": {
+      "v0": 26.0,
+      "theta_deg": 20.0,
+      "spin": 15.0,
+      "sigma_v0": 0.8,
+      "sigma_theta_deg": 1.2,
+      "sigma_spin": 2.0,
+      "dt": 0.05,
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    "manual_n5_seed1": {
+      "samples": [
+        {
+          "sample": 1,
+          "v0": 26.2765,
+          "theta_deg": 20.5356,
+          "spin": 15.0568,
+          "goal_y_m": 2.3395,
+          "indicator_I": 0
+        },
+        {
+          "sample": 2,
+          "v0": 26.6573,
+          "theta_deg": 19.3557,
+          "spin": 16.0934,
+          "goal_y_m": 1.9875,
+          "indicator_I": 1
+        },
+        {
+          "sample": 3,
+          "v0": 26.2643,
+          "theta_deg": 20.6973,
+          "spin": 13.5271,
+          "goal_y_m": 2.5219,
+          "indicator_I": 0
+        },
+        {
+          "sample": 4,
+          "v0": 24.9575,
+          "theta_deg": 20.4375,
+          "spin": 14.6742,
+          "goal_y_m": 1.8553,
+          "indicator_I": 1
+        },
+        {
+          "sample": 5,
+          "v0": 26.7243,
+          "theta_deg": 20.353,
+          "spin": 14.0358,
+          "goal_y_m": 2.5166,
+          "indicator_I": 0
+        }
+      ],
+      "goals": 2,
+      "wall_hits": 0,
+      "misses": 3,
+      "xg": 0.4,
+      "std_error": 0.219089
+    },
+    "reference_n10000_seed1": {
+      "xg": 0.6516,
+      "std_error": 0.004765,
+      "elapsed_ms": 30.05
+    },
+    "A_n100_10seeds": {
+      "mean_xg": 0.65,
+      "sd_across_seeds": 0.0429,
+      "mean_se": 0.0475,
+      "mean_elapsed_ms": 1.97,
+      "seed1_xg": 0.66
+    },
+    "B_n1000_10seeds": {
+      "mean_xg": 0.6434,
+      "sd_across_seeds": 0.0126,
+      "mean_se": 0.0151,
+      "mean_elapsed_ms": 4.46,
+      "seed1_xg": 0.644
+    },
+    "sd_reduction_ratio": 3.4
+  },
+  "modul10": {
+    "fixed_params": {
+      "v0": 25.0,
+      "start_theta_deg": 17.5,
+      "start_spin_rad_s": 22.0,
+      "y_target_m": 2.05,
+      "y_gk_m": 1.2,
+      "max_iter": 45,
+      "sa_t0": 0.7,
+      "sa_gamma": 0.94,
+      "seed": 42
+    },
+    "initial_state": {
+      "cost_J": 5.0151,
+      "wall_y_m": 1.794,
+      "goal_y_m": 0.245
+    },
+    "manual_analytic_steps": {
+      "softplus_zero_beta6": 0.013346,
+      "gd_1step_cand": [
+        0.28,
+        0.54
+      ],
+      "newton_1step_cand": [
+        0.6,
+        0.3
+      ],
+      "sa_1step_cand": [
+        0.1374,
+        0.1656
+      ],
+      "sa_1step_accepted": true
+    },
+    "A_gradient_descent": {
+      "theta_star_deg": 20.86,
+      "spin_star_rad_s": 16.09,
+      "best_cost_J": 0.8058,
+      "evals": 226,
+      "wall_y_m": 2.456,
+      "goal_y_m": 1.883,
+      "clears_wall": true,
+      "in_top_bins": true,
+      "elapsed_ms": 19.47
+    },
+    "B_newton": {
+      "theta_star_deg": 20.59,
+      "spin_star_rad_s": 29.39,
+      "best_cost_J": 3.6867,
+      "evals": 406,
+      "wall_y_m": 2.158,
+      "goal_y_m": 0.581,
+      "clears_wall": true,
+      "in_top_bins": false,
+      "elapsed_ms": 35.14
+    },
+    "C_simulated_annealing": {
+      "theta_star_deg": 25.86,
+      "spin_star_rad_s": 30.0,
+      "best_cost_J": 0.2786,
+      "evals": 46,
+      "wall_y_m": 3.024,
+      "goal_y_m": 2.237,
+      "clears_wall": true,
+      "in_top_bins": true,
+      "elapsed_ms": 4.08
+    }
+  }
+}

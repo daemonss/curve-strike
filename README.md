@@ -41,6 +41,8 @@ curve-strike/
 ├── assets/               # Aset font (.ttf open-source) dan efek suara (.wav)
 │   ├── fonts/            # Roboto & DejaVu Sans Mono (konsisten lintas OS)
 │   └── sounds/           # 11 efek suara stadion & UI (kick, whistle, goal, crossbar, dll.)
+├── experiments/          # Skrip reproduksi percobaan A vs B, hasil tabel, & bukti screenshot
+│   └── run_experiments.py
 └── tests/                # Unit test & uji integrasi pytest per modul
 ```
 
@@ -61,8 +63,23 @@ python -m pip install -r requirements.txt
 python -m pytest -q
 
 # 4. Jalankan game
-python main.py
+python3 main.py
+
+# 5. Reproduksi seluruh eksperimen A vs B (6 modul) + simpan tabel & 10 screenshot bukti
+python3 experiments/run_experiments.py --screenshots
 ```
+
+## Kontrol Singkat di Dalam Game
+
+- **Panah Kiri/Kanan:** ubah daya awal `v0` (`±0,5 m/s`) · **Panah Atas/Bawah:** ubah sudut `θ` (`±0,5°`) · **`Q` / `E`:** ubah putaran `spin` (`±1 rad/s`)
+- **`Spasi` / `Enter`:** tendang bola memakai solver aktif · **`X`:** hitung ulang `xG%` (Modul 9) · **`C` / `A`:** jalankan AI Coach (Modul 10) / salin saran ke slider
+- **`G`:** tampil/sembunyikan *ghost* Euler & RK4 · **`V`:** nyalakan/matikan efek suara (SFX) · **`M`:** pindah Mode Normal (5x) / Mode Bebas (`∞`) · **`S`:** ganti seed (`1 / 7 / 42`)
+- **`P`:** simpan tangkapan layar PNG · **`L`:** simpan log metrik ke `logs/experiment_log.json` · **`H`:** layar petunjuk · **`R` / `Esc`:** reset / kembali ke menu
+
+## Cara Mengulang Percobaan A vs B
+
+1. **Otomatis (rekomendasi untuk verifikasi tabel laporan):** jalankan `python3 experiments/run_experiments.py --screenshots`. Hasil tabel tersimpan di `experiments/results/experiment_tables.md` & `experiment_summary.json`, sedangkan 10 tangkapan layar `1280×720` tersimpan di `experiments/screenshots/`.
+2. **Interaktif di dalam game:** pilih **`[2] Mode Eksperimen A vs B`** di Menu Awal, gunakan 3 tombol Preset (`Euler vs RK4`, `Kiper AI`, `Kena Pagar`), lalu ubah satu toggle metode pada satu waktu di sidebar kanan (mis. `Euler` vs `RK4`, `Linear` vs `Orde 2`, `N = 100` vs `1000`, `GD` vs `SA`).
 
 ## Alur Kerja Git Kelompok
 
